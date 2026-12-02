@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -5,14 +6,17 @@ using System.Windows.Media.Imaging;
 
 namespace Glance.Services;
 
-/// Load, crop, resize and encode for the Images page, all on WPF's built-in codecs (WIC).
+/// Load, crop, resize and encode for the Images page.
 public static class ImageOps
 {
+    const int TgaHeaderSize = 18, TgaExtensionSize = 495, TgaFooterSize = 26;
+
     public record Format(string Name, string Ext, bool HasQuality);
 
     public static readonly Format[] Formats =
     [
         new("JPG", ".jpg", true), new("PNG", ".png", false), new("BMP", ".bmp", false), new("GIF", ".gif", false), new("TIFF", ".tif", false),
+        new("TGA", ".tga", false),
     ];
 
     /// What the Open dialog offers: everything WIC reads here, incl. WebP/HEIC when Windows has those codecs.
@@ -84,9 +88,13 @@ public static class ImageOps
         || b.Format == PixelFormats.Rgba64 || b.Format == PixelFormats.Prgba64 || b.Format == PixelFormats.Rgba128Float
         || b.Format == PixelFormats.Prgba128Float;
 
+    public static int? FixedEncodedSize(Format format, int width, int height) =>
+        format.Ext == ".tga" ? TgaSize(width, height) : null;
+
     /// quality: 1..100, JPG only. JPG and BMP can't hold transparency: it's flattened onto white (not black).
     public static byte[] Encode(BitmapSource b, Format f, int quality)
     {
+        if (f.Ext == ".tga") return EncodeTga(b);
         if (f.Name is "JPG" or "BMP" && HasAlpha(b)) b = Resize(b, b.PixelWidth, b.PixelHeight, Colors.White);
         BitmapEncoder enc = f.Name switch
         {
@@ -100,5 +108,35 @@ public static class ImageOps
         using var ms = new MemoryStream();
         enc.Save(ms);
         return ms.ToArray();
+    }
+
+    static int TgaSize(int width, int height)
+    {
+        if (width is < 1 or > ushort.MaxValue || height is < 1 or > ushort.MaxValue)
+            throw new IOException("TGA dimensions must be between 1 and 65,535 pixels.");
+        var size = TgaHeaderSize + width * (long)height * 4 + TgaExtensionSize + TgaFooterSize;
+        if (size > Array.MaxLength) throw new IOException("The TGA image is too large to save.");
+        return (int)size;
+    }
+
+    static byte[] EncodeTga(BitmapSource source)
+    {
+        var (width, height) = (source.PixelWidth, source.PixelHeight);
+        var bytes = new byte[TgaSize(width, height)];
+        bytes[2] = 2; // Uncompressed true color.
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(12), (ushort)width);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(14), (ushort)height);
+        bytes[16] = 32;
+        bytes[17] = 0x28; // Top-left origin, 8 alpha bits.
+
+        var pixels = source.Format == PixelFormats.Bgra32 ? source : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        pixels.CopyPixels(bytes, width * 4, TgaHeaderSize);
+
+        var extension = bytes.Length - TgaFooterSize - TgaExtensionSize;
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(extension), TgaExtensionSize);
+        bytes[extension + TgaExtensionSize - 1] = 3; // Straight alpha.
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(bytes.Length - TgaFooterSize), extension);
+        "TRUEVISION-XFILE.\0"u8.CopyTo(bytes.AsSpan(bytes.Length - 18));
+        return bytes;
     }
 }

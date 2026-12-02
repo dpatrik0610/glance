@@ -21,7 +21,6 @@ public partial class ImagePage : UserControl
     Rect crop;                      // in source pixels
     double? ratio;                  // width / height, null = free
     double scaleX = 1, scaleY = 1;  // output size relative to the crop, kept when the crop changes
-    ImageOps.Format format = ImageOps.Formats[0];
     Drag drag;
     Point anchor;                   // New/Corner: the fixed corner; Move: where in the frame it was grabbed
     readonly Rectangle[] handles = new Rectangle[4];
@@ -32,6 +31,7 @@ public partial class ImagePage : UserControl
     int H => src!.PixelHeight;
     int OutW => Math.Max(1, (int)Math.Round(crop.Width * scaleX));
     int OutH => Math.Max(1, (int)Math.Round(crop.Height * scaleY));
+    ImageOps.Format SelectedFormat => (ImageOps.Format)OutputFormat.SelectedItem;
 
     public ImagePage()
     {
@@ -51,13 +51,10 @@ public partial class ImagePage : UserControl
             b.Click += (_, _) => { scaleX = scaleY = pct / 100.0; Changed(); };
             Scales.Children.Add(b);
         }
-        foreach (var f in ImageOps.Formats)
-        {
-            var chip = Chip(f.Name, "format", f == format);
-            chip.Checked += (_, _) => { format = f; Changed(); };
-            FormatChips.Children.Add(chip);
-        }
         estimateSoon = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (_, _) => Estimate(), Dispatcher);
+        OutputFormat.ItemsSource = ImageOps.Formats;
+        OutputFormat.SelectedIndex = 0;
+        OutputFormat.SelectionChanged += (_, _) => Changed();
         Show();
     }
 
@@ -98,12 +95,11 @@ public partial class ImagePage : UserControl
         scaleX = scaleY = 1;
         // Start in the format it already is, if that's one we write.
         var ext = System.IO.Path.GetExtension(file).ToLowerInvariant().Replace(".jpeg", ".jpg").Replace(".tiff", ".tif");
-        foreach (RadioButton chip in FormatChips.Children)
-            if (ImageOps.Formats.First(f => f.Name == (string)chip.Content).Ext == ext) chip.IsChecked = true;
+        if (ImageOps.Formats.Any(f => f.Ext == ext)) OutputFormat.SelectedValue = ext;
         Status.Text = "";
         FileText.Text = $"{System.IO.Path.GetFileName(file)} · {W} × {H} · {Units.Bytes(new FileInfo(file).Length)}";
         Picture.Source = src;
-        Show();
+        Changed();
     }
 
     // ---- Crop frame ----
@@ -257,14 +253,19 @@ public partial class ImagePage : UserControl
     void Changed(bool estimate = true)
     {
         Show();
-        if (estimate && src is not null) { estimateSoon.Stop(); estimateSoon.Start(); }
+        if (estimate && src is not null)
+        {
+            estimateId++;
+            estimateSoon.Stop();
+            estimateSoon.Start();
+        }
     }
 
     void Show()
     {
         Controls.IsEnabled = src is not null;
         DropHint.Visibility = src is null ? Visibility.Visible : Visibility.Collapsed;
-        QualityRow.Visibility = format.HasQuality ? Visibility.Visible : Visibility.Collapsed;
+        QualityRow.Visibility = SelectedFormat.HasQuality ? Visibility.Visible : Visibility.Collapsed;
         QualityText.Text = $"{Quality.Value:0}";
         DrawFrame();
         if (src is null) return;
@@ -282,21 +283,34 @@ public partial class ImagePage : UserControl
 
     BitmapSource Result() => ImageOps.Resize(ImageOps.Crop(src!, Pixels()), OutW, OutH);
 
-    // Encodes in memory to say how big the file will be. Rendering stays on this thread (WPF), encoding goes to the pool.
+    // Measure compressed formats on the pool after rendering on the UI thread.
     async void Estimate()
     {
         estimateSoon.Stop();
         if (src is null) return;
-        var id = ++estimateId;
-        var (img, f, q) = (Result(), format, (int)Quality.Value);
+        var id = estimateId;
+        var (f, width, height, q) = (SelectedFormat, OutW, OutH, (int)Quality.Value);
         SizeText.Text = "Working out the size…";
-        var bytes = await Task.Run(() => ImageOps.Encode(img, f, q).Length);
-        if (id == estimateId) SizeText.Text = $"≈ {Units.Bytes(bytes)} · {OutW} × {OutH} px {f.Name}";
+        try
+        {
+            var bytes = ImageOps.FixedEncodedSize(f, width, height);
+            if (bytes is null)
+            {
+                var img = Result();
+                bytes = await Task.Run(() => ImageOps.Encode(img, f, q).Length);
+            }
+            if (id == estimateId) SizeText.Text = $"≈ {Units.Bytes(bytes.Value)} · {width} × {height} px {f.Name}";
+        }
+        catch (IOException ex)
+        {
+            if (id == estimateId) SizeText.Text = ex.Message;
+        }
     }
 
     async void Save(object sender, RoutedEventArgs e)
     {
         if (src is null || path is null) return;
+        var format = SelectedFormat;
         var name = System.IO.Path.GetFileNameWithoutExtension(path);
         var sameType = System.IO.Path.GetExtension(path).Equals(format.Ext, StringComparison.OrdinalIgnoreCase);
         var d = new SaveFileDialog
@@ -305,11 +319,12 @@ public partial class ImagePage : UserControl
             FileName = (sameType ? name + " edited" : name) + format.Ext, // never offer to overwrite the original
         };
         if (d.ShowDialog() != true) return;
-        var (img, f, q) = (Result(), format, (int)Quality.Value);
         Status.Text = "Saving…";
         try
         {
-            var bytes = await Task.Run(() => ImageOps.Encode(img, f, q));
+            ImageOps.FixedEncodedSize(format, OutW, OutH);
+            var (img, q) = (Result(), (int)Quality.Value);
+            var bytes = await Task.Run(() => ImageOps.Encode(img, format, q));
             await File.WriteAllBytesAsync(d.FileName, bytes);
             Status.Text = $"Saved {System.IO.Path.GetFileName(d.FileName)} · {Units.Bytes(bytes.Length)}";
         }

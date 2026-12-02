@@ -298,11 +298,24 @@ static class SelfTest
             var cut = ImageOps.Resize(ImageOps.Crop(photo, new System.Windows.Int32Rect(10, 10, 100, 50)), 50, 25);
             Check(cut.PixelWidth == 50 && cut.PixelHeight == 25, "image crop + resize");
             Check(ImageOps.Encode(photo, ImageOps.Formats[0], 30).Length < ImageOps.Encode(photo, ImageOps.Formats[0], 90).Length, "jpg quality");
-            foreach (var f in ImageOps.Formats)
+            foreach (var f in ImageOps.Formats.Where(f => f.Ext != ".tga"))
             {
                 var again = ImageOps.Load(new MemoryStream(ImageOps.Encode(cut, f, 80)));
                 Check(again.PixelWidth == 50 && again.PixelHeight == 25, $"image {f.Name} round-trip");
             }
+            var images = new Pages.ImagePage();
+            var formats = (System.Windows.Controls.ComboBox)images.FindName("OutputFormat");
+            var qualityRow = (FrameworkElement)images.FindName("QualityRow");
+            Check(formats.SelectedValue is ".jpg" && qualityRow.Visibility == Visibility.Visible, "image dropdown defaults to JPG");
+            formats.SelectedValue = ".tga";
+            Check(formats.SelectedItem is ImageOps.Format { Name: "TGA" } && qualityRow.Visibility == Visibility.Collapsed, "image dropdown selects TGA");
+            var tgaFormat = (ImageOps.Format)formats.SelectedItem;
+            var transparent = System.Windows.Media.Imaging.BitmapSource.Create(1, 2, 96, 96, System.Windows.Media.PixelFormats.Pbgra32,
+                null, new byte[] { 0, 0, 128, 128, 255, 0, 0, 255 }, 4);
+            var tga = ImageOps.Encode(transparent, tgaFormat, 80);
+            Check(tga.Length == ImageOps.FixedEncodedSize(tgaFormat, 1, 2) && tga is [0, 0, 2, ..]
+                && tga.AsSpan(12, 14).SequenceEqual<byte>([1, 0, 2, 0, 32, 0x28, 0, 0, 255, 128, 255, 0, 0, 255])
+                && tga[^27] == 3 && tga.AsSpan(tga.Length - 18).SequenceEqual("TRUEVISION-XFILE.\0"u8), "image TGA header, pixels and alpha");
             var exif = new System.Windows.Media.Imaging.BitmapMetadata("jpg");
             exif.SetQuery("/app1/ifd/{ushort=274}", (ushort)6); // shot with the phone upright: stored sideways
             var jpeg = new System.Windows.Media.Imaging.JpegBitmapEncoder();

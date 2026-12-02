@@ -25,10 +25,13 @@
                 <CheckBox x:Name="LockBox" Style="{StaticResource Switch}" Content="Keep proportions" IsChecked="True" Margin="0,10,0,8" />
                 <WrapPanel x:Name="Scales" />
 
-                <TextBlock Text="Save as" Style="{StaticResource H}" Margin="0,18,0,10" />
-                <Border Style="{StaticResource Segment}" Margin="0,0,0,6">
-                    <WrapPanel x:Name="FormatChips" />
-                </Border>
+                <TextBlock x:Name="FormatLabel" Text="Save as" Style="{StaticResource H}" Margin="0,18,0,10" />
+                <ComboBox x:Name="OutputFormat" AutomationProperties.LabeledBy="{Binding ElementName=FormatLabel}"
+                          DisplayMemberPath="Name" SelectedValuePath="Ext" MinHeight="30" Margin="0,0,0,6">
+                    <ComboBox.Resources>
+                        <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Dark.xaml" />
+                    </ComboBox.Resources>
+                </ComboBox>
                 <DockPanel x:Name="QualityRow" Margin="0,4,0,0">
                     <TextBlock x:Name="QualityText" DockPanel.Dock="Right" Width="40" TextAlignment="Right" Style="{StaticResource Label}" />
                     <TextBlock Text="Quality" Width="56" VerticalAlignment="Center" />
