@@ -42,13 +42,18 @@ public static class ClipboardHistory
             }
             else if (App.Settings.ClipboardImages)
             {
-                // "PNG" (browsers, Office, Snipping Tool) keeps transparency. Otherwise the bitmap, whose alpha channel is often
-                // garbage (screenshots read as fully transparent), so it's taken as opaque.
-                if (data.GetData("PNG") is MemoryStream png) AddImage(png.ToArray(), null);
-                else if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } bmp) AddImage(null, Opaque(bmp));
+                var (png, pixels) = ReadImage(data);
+                if (png is not null || pixels is not null) AddImage(png, pixels);
             }
         }
         catch (COMException) { } // another app is holding the clipboard; skip this change
+    }
+
+    internal static (byte[]? Png, BitmapSource? Pixels) ReadImage(IDataObject? data)
+    {
+        // Prefer PNG for transparency. Bitmap-only screenshots can have an undefined alpha channel.
+        if (data?.GetData("PNG", false) is MemoryStream png) return (png.ToArray(), null);
+        return (null, data?.GetData(DataFormats.Bitmap) is BitmapSource bitmap ? Opaque(bitmap) : null);
     }
 
     static void Add(ClipItem item)
@@ -112,13 +117,20 @@ public static class ClipboardHistory
         return img;
     }
 
-    public static bool CopyImage(ClipItem item)
+    public static bool CopyImage(ClipItem item) => CopyImage(Decode(item.Png!, 0), item.Png!);
+
+    internal static bool CopyImage(BitmapSource pixels, byte[] png)
+    {
+        try { Clipboard.SetDataObject(ImageData(pixels, png), true); return true; }
+        catch (COMException) { return false; }
+    }
+
+    internal static DataObject ImageData(BitmapSource pixels, byte[] png)
     {
         var d = new DataObject();
-        d.SetImage(Decode(item.Png!, 0));
-        d.SetData("PNG", new MemoryStream(item.Png!)); // apps that read it keep transparency
-        try { Clipboard.SetDataObject(d, true); return true; }
-        catch (COMException) { return false; }
+        d.SetImage(pixels);
+        d.SetData("PNG", new MemoryStream(png, writable: false));
+        return d;
     }
 
     static readonly string TempDir = Path.Combine(Path.GetTempPath(), "Glance", "clipboard");

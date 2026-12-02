@@ -246,10 +246,16 @@ static class SelfTest
             var px = new byte[] { 1, 2, 3, 255, 4, 5, 6, 128, 7, 8, 9, 0, 10, 11, 12, 255 };
             var bmp = System.Windows.Media.Imaging.BitmapSource.Create(2, 2, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, px, 8);
             var back = new byte[16];
-            System.Windows.Media.Imaging.BitmapDecoder.Create(new MemoryStream(ClipboardHistory.Encode(bmp)),
-                System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad)
-                .Frames[0].CopyPixels(back, 8, 0);
-            Check(back.SequenceEqual(px), "clipboard image: png keeps pixels and alpha");
+            var clipboardImage = ClipboardHistory.ImageData(bmp, ClipboardHistory.Encode(bmp));
+            var (clipPng, clipPixels) = ClipboardHistory.ReadImage(clipboardImage);
+            Check(clipPng is not null && clipPixels is null && clipboardImage.GetImage() is { PixelWidth: 2, PixelHeight: 2 }, "clipboard image: PNG is preferred over bitmap");
+            ImageOps.Load(new MemoryStream(clipPng!)).CopyPixels(back, 8, 0);
+            Check(back.SequenceEqual(px), "clipboard image: copy and paste preserve pixels and alpha");
+            var bitmapOnly = new DataObject();
+            bitmapOnly.SetImage(bmp);
+            Check(ClipboardHistory.ReadImage(bitmapOnly) is (null, { PixelWidth: 2, PixelHeight: 2, IsFrozen: true } screenshot)
+                && screenshot.Format == System.Windows.Media.PixelFormats.Bgr32, "clipboard image: bitmap-only screenshots are opaque");
+            Check(ClipboardHistory.ReadImage(new DataObject(DataFormats.UnicodeText, "hello")) is (null, null), "clipboard image: text is ignored");
 
             // Notes: everything a note (and its sticky) holds survives a save and load (an absolute name keeps it out of AppData)
             var tmp = Path.Combine(Path.GetTempPath(), $"glance-selftest-{Guid.NewGuid():N}.json");

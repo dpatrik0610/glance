@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -11,7 +12,7 @@ using Microsoft.Win32;
 
 namespace Glance.Pages;
 
-/// Convert, crop and resize one image. Crop and size are in the picture's own pixels; nothing is written until Save.
+/// Convert, crop and resize one image. Crop and size are in the picture's own pixels.
 public partial class ImagePage : UserControl
 {
     enum Drag { None, New, Corner, Move }
@@ -25,6 +26,7 @@ public partial class ImagePage : UserControl
     Point anchor;                   // New/Corner: the fixed corner; Move: where in the frame it was grabbed
     readonly Rectangle[] handles = new Rectangle[4];
     readonly DispatcherTimer estimateSoon;
+    int inputId;
     int estimateId;
 
     int W => src!.PixelWidth;
@@ -80,24 +82,66 @@ public partial class ImagePage : UserControl
         if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files) Open(files[0]);
     }
 
-    async void Open(string file)
+    void Open(string file) => LoadImage(() => ImageOps.Load(file), file);
+
+    void PasteClick(object sender, RoutedEventArgs e) => PasteImage();
+
+    internal void PasteImage()
     {
-        Status.Text = "Opening…";
-        try { src = await Task.Run(() => ImageOps.Load(file)); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException
-                                      or ArgumentException or System.Runtime.InteropServices.COMException)
+        try
         {
-            Status.Text = $"Can't open {System.IO.Path.GetFileName(file)}: not an image Windows can read.";
-            return;
+            var (png, pixels) = ClipboardHistory.ReadImage(Clipboard.GetDataObject());
+            if (png is not null)
+            {
+                LoadImage(() =>
+                {
+                    using var stream = new MemoryStream(png, writable: false);
+                    return ImageOps.Load(stream);
+                });
+            }
+            else if (pixels is not null)
+            {
+                inputId++;
+                SetImage(pixels, null, null);
+            }
+            else Status.Text = "The clipboard doesn't contain an image.";
         }
+        catch (COMException) { Status.Text = "Couldn't read the clipboard. Try pasting again."; }
+        catch (Exception ex) when (ex is NotSupportedException or FileFormatException or ArgumentException)
+        { Status.Text = "Couldn't read the clipboard image."; }
+    }
+
+    async void LoadImage(Func<BitmapSource> read, string? file = null)
+    {
+        var id = ++inputId;
+        Status.Text = file is null ? "Pasting…" : "Opening…";
+        try
+        {
+            var (bitmap, bytes) = await Task.Run(() => (read(), file is null ? (long?)null : new FileInfo(file).Length));
+            if (id == inputId) SetImage(bitmap, file, bytes);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException
+                                      or ArgumentException or COMException)
+        {
+            if (id == inputId)
+                Status.Text = file is null ? "Couldn't read the clipboard image." : $"Couldn't open {System.IO.Path.GetFileName(file)}.";
+        }
+    }
+
+    void SetImage(BitmapSource bitmap, string? file, long? bytes)
+    {
+        src = bitmap;
         path = file;
+        drag = Drag.None;
+        if (Stage.IsMouseCaptured) Stage.ReleaseMouseCapture();
         crop = new Rect(0, 0, W, H);
         scaleX = scaleY = 1;
         // Start in the format it already is, if that's one we write.
-        var ext = System.IO.Path.GetExtension(file).ToLowerInvariant().Replace(".jpeg", ".jpg").Replace(".tiff", ".tif");
+        var ext = file is null ? ".png" : System.IO.Path.GetExtension(file).ToLowerInvariant().Replace(".jpeg", ".jpg").Replace(".tiff", ".tif");
         if (ImageOps.Formats.Any(f => f.Ext == ext)) OutputFormat.SelectedValue = ext;
         Status.Text = "";
-        FileText.Text = $"{System.IO.Path.GetFileName(file)} · {W} × {H} · {Units.Bytes(new FileInfo(file).Length)}";
+        FileText.Text = $"{(file is null ? "Clipboard image" : System.IO.Path.GetFileName(file))} · {W} × {H}";
+        if (bytes is { } size) FileText.Text += $" · {Units.Bytes(size)}";
         Picture.Source = src;
         Changed();
     }
@@ -307,15 +351,35 @@ public partial class ImagePage : UserControl
         }
     }
 
+    async void CopyImage(object sender, RoutedEventArgs e)
+    {
+        if (src is null) return;
+        CopyButton.IsEnabled = false;
+        Status.Text = "Copying image…";
+        try
+        {
+            var image = Result();
+            var png = await Task.Run(() => ClipboardHistory.Encode(image));
+            Status.Text = ClipboardHistory.CopyImage(image, png)
+                ? $"Copied {image.PixelWidth} × {image.PixelHeight} image."
+                : "Clipboard busy. Try copying again.";
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or ArgumentException or COMException)
+        {
+            Status.Text = "Couldn't copy the image.";
+        }
+        finally { CopyButton.IsEnabled = true; }
+    }
+
     async void Save(object sender, RoutedEventArgs e)
     {
-        if (src is null || path is null) return;
+        if (src is null) return;
         var format = SelectedFormat;
-        var name = System.IO.Path.GetFileNameWithoutExtension(path);
-        var sameType = System.IO.Path.GetExtension(path).Equals(format.Ext, StringComparison.OrdinalIgnoreCase);
+        var name = path is null ? "Clipboard image" : System.IO.Path.GetFileNameWithoutExtension(path);
+        var sameType = string.Equals(System.IO.Path.GetExtension(path), format.Ext, StringComparison.OrdinalIgnoreCase);
         var d = new SaveFileDialog
         {
-            Filter = $"{format.Name}|*{format.Ext}", DefaultExt = format.Ext, InitialDirectory = System.IO.Path.GetDirectoryName(path),
+            Filter = $"{format.Name}|*{format.Ext}", DefaultExt = format.Ext, InitialDirectory = System.IO.Path.GetDirectoryName(path) ?? "",
             FileName = (sameType ? name + " edited" : name) + format.Ext, // never offer to overwrite the original
         };
         if (d.ShowDialog() != true) return;

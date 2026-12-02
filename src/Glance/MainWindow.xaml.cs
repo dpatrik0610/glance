@@ -510,6 +510,9 @@ public partial class MainWindow : Window
         // In a terminal Esc belongs to the shell: PSReadLine clears the typed line, Claude stops its reply.
         else if (e.Key == Key.Escape && !(Page.Content is CliPage && e.OriginalSource is Microsoft.Web.WebView2.Wpf.WebView2)) Away();
         else if (ctrl && e.Key == Key.K) OpenPalette();
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.V && e.OriginalSource is not TextBox
+                 && !PaletteLayer.IsVisible && !SettingsLayer.IsVisible && Page.Content is Tabbed { Current: ImagePage images })
+            images.PasteImage();
         // Numbers and cycling follow the sidebar as shown (hidden pages left out).
         else if (ctrl && e.Key is >= Key.D1 and <= Key.D9 && e.Key - Key.D1 < Nav.Items.Count) Nav.SelectedIndex = e.Key - Key.D1;
         else if (ctrl && e.Key == Key.Tab && Nav.Items.Count > 0)

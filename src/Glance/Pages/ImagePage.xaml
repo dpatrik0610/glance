@@ -5,53 +5,77 @@
     <DockPanel>
         <!-- Settings: crop, resize, output -->
         <Border DockPanel.Dock="Right" Style="{StaticResource Card}" Width="300">
-            <StackPanel x:Name="Controls" IsEnabled="False">
-                <TextBlock Text="Crop" Style="{StaticResource H}" Margin="0,0,0,10" />
-                <Border Style="{StaticResource Segment}" Margin="0,0,0,6">
-                    <WrapPanel x:Name="Ratios" />
-                </Border>
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Reset" Click="ResetCrop" />
-                    <TextBlock x:Name="CropText" Style="{StaticResource Label}" VerticalAlignment="Center" />
-                </DockPanel>
+            <Grid x:Name="Controls" IsEnabled="False">
+                <Grid.RowDefinitions>
+                    <RowDefinition />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Crop" Style="{StaticResource H}" Margin="0,0,0,10" />
+                        <Border Style="{StaticResource Segment}" Margin="0,0,0,6">
+                            <WrapPanel x:Name="Ratios" />
+                        </Border>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Reset" Click="ResetCrop" />
+                            <TextBlock x:Name="CropText" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                        </DockPanel>
 
-                <TextBlock Text="Resize" Style="{StaticResource H}" Margin="0,18,0,10" />
-                <DockPanel>
-                    <TextBox x:Name="WidthBox" Width="86" KeyDown="SizeKey" LostFocus="SizeCommit" ToolTip="Width in pixels" />
-                    <TextBlock Text="×" Margin="8,0" VerticalAlignment="Center" Style="{StaticResource Label}" />
-                    <TextBox x:Name="HeightBox" Width="86" KeyDown="SizeKey" LostFocus="SizeCommit" ToolTip="Height in pixels" />
-                    <TextBlock Text="px" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Label}" />
-                </DockPanel>
-                <CheckBox x:Name="LockBox" Style="{StaticResource Switch}" Content="Keep proportions" IsChecked="True" Margin="0,10,0,8" />
-                <WrapPanel x:Name="Scales" />
+                        <TextBlock Text="Resize" Style="{StaticResource H}" Margin="0,18,0,10" />
+                        <DockPanel>
+                            <TextBox x:Name="WidthBox" Width="86" KeyDown="SizeKey" LostFocus="SizeCommit" ToolTip="Width in pixels" />
+                            <TextBlock Text="×" Margin="8,0" VerticalAlignment="Center" Style="{StaticResource Label}" />
+                            <TextBox x:Name="HeightBox" Width="86" KeyDown="SizeKey" LostFocus="SizeCommit" ToolTip="Height in pixels" />
+                            <TextBlock Text="px" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Label}" />
+                        </DockPanel>
+                        <CheckBox x:Name="LockBox" Style="{StaticResource Switch}" Content="Keep proportions" IsChecked="True" Margin="0,10,0,8" />
+                        <WrapPanel x:Name="Scales" />
 
-                <TextBlock x:Name="FormatLabel" Text="Save as" Style="{StaticResource H}" Margin="0,18,0,10" />
-                <ComboBox x:Name="OutputFormat" AutomationProperties.LabeledBy="{Binding ElementName=FormatLabel}"
-                          DisplayMemberPath="Name" SelectedValuePath="Ext" MinHeight="30" Margin="0,0,0,6">
-                    <ComboBox.Resources>
-                        <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Dark.xaml" />
-                    </ComboBox.Resources>
-                </ComboBox>
-                <DockPanel x:Name="QualityRow" Margin="0,4,0,0">
-                    <TextBlock x:Name="QualityText" DockPanel.Dock="Right" Width="40" TextAlignment="Right" Style="{StaticResource Label}" />
-                    <TextBlock Text="Quality" Width="56" VerticalAlignment="Center" />
-                    <Slider x:Name="Quality" Minimum="1" Maximum="100" Value="85" IsSnapToTickEnabled="True" TickFrequency="1"
-                            ValueChanged="QualityChanged" />
+                        <TextBlock x:Name="FormatLabel" Text="Save as" Style="{StaticResource H}" Margin="0,18,0,10" />
+                        <ComboBox x:Name="OutputFormat" AutomationProperties.LabeledBy="{Binding ElementName=FormatLabel}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Ext" MinHeight="30" Margin="0,0,0,6">
+                            <ComboBox.Resources>
+                                <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Dark.xaml" />
+                            </ComboBox.Resources>
+                        </ComboBox>
+                        <DockPanel x:Name="QualityRow" Margin="0,4,0,0">
+                            <TextBlock x:Name="QualityText" DockPanel.Dock="Right" Width="40" TextAlignment="Right" Style="{StaticResource Label}" />
+                            <TextBlock Text="Quality" Width="56" VerticalAlignment="Center" />
+                            <Slider x:Name="Quality" Minimum="1" Maximum="100" Value="85" IsSnapToTickEnabled="True" TickFrequency="1"
+                                    ValueChanged="QualityChanged" />
+                        </DockPanel>
+                        <TextBlock x:Name="SizeText" Style="{StaticResource Label}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </ScrollViewer>
+                <DockPanel Grid.Row="1" Margin="0,14,0,0">
+                    <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copy image" Margin="8,0,0,0" Click="CopyImage" />
+                    <Button Style="{StaticResource Primary}" Content="Save as…" Click="Save" />
                 </DockPanel>
-                <TextBlock x:Name="SizeText" Style="{StaticResource Label}" Margin="0,10,0,0" TextWrapping="Wrap" />
-                <Button Style="{StaticResource Primary}" Content="Save as…" Margin="0,14,0,0" Click="Save" />
-                <TextBlock x:Name="Status" Style="{StaticResource Label}" Margin="0,10,0,0" TextWrapping="Wrap" />
-            </StackPanel>
+            </Grid>
         </Border>
 
         <!-- The picture, with the crop frame over it -->
         <Border Style="{StaticResource Card}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                    <Button DockPanel.Dock="Right" Content="Open…" Click="OpenClick" />
-                    <TextBlock x:Name="FileText" Style="{StaticResource Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                               Text="Open an image or drop one here: JPG, PNG, BMP, GIF, TIFF, ICO (WebP and HEIC too if Windows has their codecs)." />
-                </DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Open…" Margin="0,0,8,0" Click="OpenClick" />
+                        <Button Content="Paste image" ToolTip="Paste an image from the clipboard (Ctrl+V)" Click="PasteClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="FileText" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis"
+                               Text="Drop an image here or paste with Ctrl+V." />
+                </StackPanel>
+                <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Label}">
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <Grid x:Name="Stage" Background="Transparent" ClipToBounds="True" Cursor="Cross"
                       MouseLeftButtonDown="StageDown" MouseMove="StageMove" MouseLeftButtonUp="StageUp" SizeChanged="StageSized">
                     <Image x:Name="Picture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
