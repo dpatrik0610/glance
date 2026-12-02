@@ -66,7 +66,7 @@ public partial class MainWindow : Window
         new("Tasks", "Tools", "\uE73A", () => new TasksPage()),
         new("Timer", "Tools", "\uE916", () => new TimerPage()),
         new("Calendar", "Tools", "\uE787", () => new CalendarPage()),
-        new("Password", "Tools", "\uE8D7", () => new PasswordPage()),
+        Merged("Password", "Tools", "\uE8D7", new("Generator", "\uE8D7", () => new PasswordPage()), new("Hash", "\uE943", () => new HashPage())),
         new("Color", "Tools", "\uE790", () => new ColorPage()),
         Kept("Converters", "Tools", "\uE895", new("Images", "\uEB9F", () => new ImagePage()), new("Media", "\uE714", () => new MediaPage())),
         new("Compare", "Tools", "\uE8C8", () => new ComparePage(), Keep: true),
