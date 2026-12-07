@@ -16,6 +16,7 @@ public static class ImageOps
     public static readonly Format[] Formats =
     [
         new("JPG", ".jpg", true), new("PNG", ".png", false), new("BMP", ".bmp", false), new("GIF", ".gif", false), new("TIFF", ".tif", false),
+        new("ICO", ".ico", false),
         new("TGA", ".tga", false),
     ];
 
@@ -88,13 +89,23 @@ public static class ImageOps
         || b.Format == PixelFormats.Rgba64 || b.Format == PixelFormats.Prgba64 || b.Format == PixelFormats.Rgba128Float
         || b.Format == PixelFormats.Prgba128Float;
 
-    public static int? FixedEncodedSize(Format format, int width, int height) =>
-        format.Ext == ".tga" ? TgaSize(width, height) : null;
+    public static int? FixedEncodedSize(Format format, int width, int height)
+    {
+        if (format.Ext == ".tga") return TgaSize(width, height);
+        if (format.Ext == ".ico" && (width is < 1 or > 256 || height is < 1 or > 256))
+            throw new IOException("ICO dimensions must be between 1 and 256 pixels.");
+        return null;
+    }
 
     /// quality: 1..100, JPG only. JPG and BMP can't hold transparency: it's flattened onto white (not black).
     public static byte[] Encode(BitmapSource b, Format f, int quality)
     {
         if (f.Ext == ".tga") return EncodeTga(b);
+        if (f.Ext == ".ico")
+        {
+            FixedEncodedSize(f, b.PixelWidth, b.PixelHeight);
+            return EncodeIco(b);
+        }
         if (f.Name is "JPG" or "BMP" && HasAlpha(b)) b = Resize(b, b.PixelWidth, b.PixelHeight, Colors.White);
         BitmapEncoder enc = f.Name switch
         {
@@ -108,6 +119,45 @@ public static class ImageOps
         using var ms = new MemoryStream();
         enc.Save(ms);
         return ms.ToArray();
+    }
+
+    static byte[] EncodeIco(BitmapSource source)
+    {
+        var maxSide = Math.Max(source.PixelWidth, source.PixelHeight);
+        var sizes = new[] { 16, 32, 48, 64, 128, 256 }.Where(size => size < maxSide)
+            .Select(size => ImageOps.Resize(source, Math.Max(1, (int)Math.Round(source.PixelWidth * size / (double)maxSide)),
+                Math.Max(1, (int)Math.Round(source.PixelHeight * size / (double)maxSide))))
+            .Prepend(source).ToArray();
+        var images = new byte[sizes.Length][];
+        for (var i = 0; i < sizes.Length; i++)
+        {
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(sizes[i]));
+            using var image = new MemoryStream();
+            png.Save(image);
+            images[i] = image.ToArray();
+        }
+
+        using var ico = new MemoryStream(6 + 16 * images.Length + images.Sum(image => image.Length));
+        using var writer = new BinaryWriter(ico);
+        writer.Write((ushort)0);
+        writer.Write((ushort)1);
+        writer.Write((ushort)images.Length);
+        var offset = (uint)(6 + 16 * images.Length);
+        foreach (var (icon, image) in sizes.Zip(images))
+        {
+            writer.Write((byte)(icon.PixelWidth == 256 ? 0 : icon.PixelWidth));
+            writer.Write((byte)(icon.PixelHeight == 256 ? 0 : icon.PixelHeight));
+            writer.Write((byte)0);
+            writer.Write((byte)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((uint)image.Length);
+            writer.Write(offset);
+            offset += (uint)image.Length;
+        }
+        foreach (var image in images) writer.Write(image);
+        return ico.ToArray();
     }
 
     static int TgaSize(int width, int height)

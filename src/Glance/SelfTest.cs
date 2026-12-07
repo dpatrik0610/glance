@@ -307,8 +307,11 @@ static class SelfTest
             Check(ImageOps.Encode(photo, ImageOps.Formats[0], 30).Length < ImageOps.Encode(photo, ImageOps.Formats[0], 90).Length, "jpg quality");
             foreach (var f in ImageOps.Formats.Where(f => f.Ext != ".tga"))
             {
-                var again = ImageOps.Load(new MemoryStream(ImageOps.Encode(cut, f, 80)));
-                Check(again.PixelWidth == 50 && again.PixelHeight == 25, $"image {f.Name} round-trip");
+                var encoded = ImageOps.Encode(cut, f, 80);
+                if (f.Ext == ".ico") Check(encoded[4] == 4 && encoded[5] == 0, "image ICO includes multiple standard sizes");
+                var again = ImageOps.Load(new MemoryStream(encoded));
+                Check(f.Ext == ".ico" ? again.PixelWidth == 16 && again.PixelHeight == 8 : again.PixelWidth == 50 && again.PixelHeight == 25,
+                    $"image {f.Name} round-trip {again.PixelWidth}×{again.PixelHeight}");
             }
             var images = new Pages.ImagePage();
             var formats = (System.Windows.Controls.ComboBox)images.FindName("OutputFormat");
