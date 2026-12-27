@@ -1,0 +1,28 @@
+.color-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.color-wheel {
+  position: relative;
+  width: 114px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, white, transparent),
+    conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  cursor: crosshair;
+  touch-action: none;
+}
+.color-wheel-shade { position: absolute; inset: 0; border-radius: inherit; background: black; }
+.color-wheel-marker {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px black;
+  transform: translate(-50%, -50%);
+}
+.color-wheel > * { pointer-events: none; }
+.color-wheel-controls { flex: 1 1 132px; display: grid; gap: 3px; }
+.color-wheel-controls label { display: grid; grid-template-columns: 67px minmax(0, 1fr); align-items: center; }
+.color-wheel-controls input { width: 100%; margin: 0; accent-color: var(--accent); }
+.color-wheel-preview { display: flex; align-items: center; gap: 6px; font-family: monospace; }
+.color-wheel-preview > span { width: 15px; height: 15px; border: 1px solid var(--muted); border-radius: 3px; }
