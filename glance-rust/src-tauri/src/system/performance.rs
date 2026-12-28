@@ -11,7 +11,7 @@ use windows_sys::Win32::System::Performance::{
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Performance {
-    gpu_percent: Option<f64>,
+    pub(super) gpu_percent: Option<f64>,
     dedicated_gpu_bytes: Option<f64>,
     disk_read_bytes_per_second: Option<f64>,
     disk_write_bytes_per_second: Option<f64>,
@@ -24,6 +24,7 @@ pub(super) struct Query {
     disk_read: PDH_HCOUNTER,
     disk_write: PDH_HCOUNTER,
     buffer: Vec<u64>,
+    pub(super) gpu_processes: HashMap<usize, f64>,
 }
 
 // SAFETY: PDH queries may be used from different threads. The sampler mutex serializes access.
@@ -60,10 +61,12 @@ impl Query {
             disk_read: add(r"\PhysicalDisk(_Total)\Disk Read Bytes/sec"),
             disk_write: add(r"\PhysicalDisk(_Total)\Disk Write Bytes/sec"),
             buffer: Vec::new(),
+            gpu_processes: HashMap::new(),
         })
     }
 
     pub(super) fn sample(&mut self, continuous: bool) -> Performance {
+        self.gpu_processes.clear();
         // SAFETY: The query owns the handle.
         if unsafe { PdhCollectQueryData(self.handle) } != 0 {
             return Performance::default();
@@ -71,8 +74,12 @@ impl Query {
         let gpu_percent = if continuous {
             let mut engines = HashMap::new();
             for (name, value) in array(self.gpu, &mut self.buffer) {
-                if let Some(engine) = engine_instance(name) {
+                if let Some((pid, engine)) = engine_instance(name) {
                     *engines.entry(engine).or_insert(0.0) += value;
+                    if value > 0.0 {
+                        let busiest = self.gpu_processes.entry(pid).or_insert(0.0);
+                        *busiest = busiest.max(value);
+                    }
                 }
             }
             engines
@@ -96,12 +103,22 @@ impl Query {
     }
 }
 
-fn engine_instance(name: &[u16]) -> Option<&[u16]> {
-    // Drop the per-process prefix but keep the adapter LUID, physical GPU and engine index.
+fn engine_instance(name: &[u16]) -> Option<(usize, &[u16])> {
     let prefix = (*b"pid_").map(u16::from);
     let tail = name.strip_prefix(prefix.as_slice())?;
     let separator = tail.iter().position(|&unit| unit == u16::from(b'_'))?;
-    Some(&tail[separator + 1..])
+    let digits = &tail[..separator];
+    if digits.is_empty() || tail.len() == separator + 1 {
+        return None;
+    }
+    let pid = digits.iter().try_fold(0_u32, |pid, &unit| {
+        let digit = unit.checked_sub(u16::from(b'0'))?;
+        if digit > 9 {
+            return None;
+        }
+        pid.checked_mul(10)?.checked_add(u32::from(digit))
+    })?;
+    Some((pid as usize, &tail[separator + 1..]))
 }
 
 fn value(value: PDH_FMT_COUNTERVALUE) -> Option<f64> {
@@ -193,7 +210,12 @@ mod tests {
         let three: Vec<_> = "pid_123_luid_0x0_0x2_phys_0_eng_0_engtype_3D"
             .encode_utf16()
             .collect();
-        assert_eq!(engine_instance(&one), engine_instance(&two));
-        assert_ne!(engine_instance(&one), engine_instance(&three));
+        let (pid_one, engine_one) = engine_instance(&one).unwrap();
+        let (pid_two, engine_two) = engine_instance(&two).unwrap();
+        assert_eq!((pid_one, pid_two), (123, 456));
+        assert_eq!(engine_one, engine_two);
+        assert_ne!(engine_one, engine_instance(&three).unwrap().1);
+        let invalid: Vec<_> = "pid_bad_luid_0".encode_utf16().collect();
+        assert!(engine_instance(&invalid).is_none());
     }
 }

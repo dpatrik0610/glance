@@ -12,3 +12,7 @@ export function bytes(value: number | null | undefined, perSecond = false) {
 export function percent(value: number | null | undefined, digits = 0) {
   return value == null ? "—" : value.toFixed(digits) + "%";
 }
+
+export function temperature(value: number) {
+  return Math.round(value) + " °C";
+}

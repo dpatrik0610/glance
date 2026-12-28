@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Icon } from "../Icon";
+import { GlanceIcon } from "../components/GlanceMark";
 
 export function WindowControls() {
   const desktop = isTauri();
@@ -41,7 +42,7 @@ export function WindowControls() {
       </button>
       <button type="button" className="window-close" aria-label="Close window" title="Close window"
         onClick={() => { void window.close().catch(console.error); }}>
-        <Icon name="close" />
+        <GlanceIcon name="close" />
       </button>
     </div>
   );

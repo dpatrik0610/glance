@@ -1,7 +1,9 @@
+import { GlanceMark } from "./GlanceMark";
+
 export function Loader({ label }: { label: string }) {
   return (
     <span className="loader" role="status">
-      <span className="loader-ring" aria-hidden="true" />
+      <GlanceMark className="loader-ring" />
       {label}
     </span>
   );

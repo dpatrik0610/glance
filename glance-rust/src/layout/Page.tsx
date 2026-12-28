@@ -1,5 +1,7 @@
-import { Activity, type CSSProperties, type ReactNode } from "react";
+import { Activity, useContext, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "../Icon";
+import { GlanceIcon } from "../components/GlanceMark";
+import { ShellNavigation } from "./ShellNavigation";
 import { WindowControls } from "./WindowControls";
 
 export interface PageTab<Id extends string> {
@@ -20,12 +22,30 @@ interface PageProps<Id extends string> {
 }
 
 export function Page<Id extends string>({ title, hidden, tabs, selected, onSelect, children }: PageProps<Id>) {
+  const navigation = useContext(ShellNavigation);
+  const sidebarLabel = navigation?.collapsed ? "Show sidebar" : "Hide sidebar";
   return (
     <main className="workspace" hidden={hidden}>
       <header className="page-header" data-tauri-drag-region="deep">
-        <h1>{title}</h1>
+        <div className="page-title" data-tauri-drag-region="deep">
+          {navigation && (
+            <button type="button" className="sidebar-toggle" title={sidebarLabel} aria-label={sidebarLabel}
+              aria-controls="main-sidebar" aria-expanded={!navigation.collapsed} onClick={navigation.toggleSidebar}>
+              <GlanceIcon name="menu" />
+            </button>
+          )}
+          <h1>{title}</h1>
+        </div>
         {tabs && <PageTabs label={title} tabs={tabs} selected={selected} onSelect={onSelect} />}
-        <WindowControls />
+        <div className="page-actions">
+          {navigation && (
+            <button type="button" className="page-search" title="Go to page (Ctrl+K)" aria-label="Go to page"
+              aria-haspopup="dialog" aria-keyshortcuts="Control+K" onClick={navigation.openNavigation}>
+              <GlanceIcon name="search" /><span>Go to page</span><kbd aria-hidden="true">Ctrl K</kbd>
+            </button>
+          )}
+          <WindowControls />
+        </div>
       </header>
       <div className="page-content">{children}</div>
     </main>

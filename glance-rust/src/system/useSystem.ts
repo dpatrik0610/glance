@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { captureUsage } from "../analysis/usageStore";
+import { recordUsage, type HistorySample } from "./usageHistory";
 
 export interface Snapshot {
   cpuPercent: number | null;
@@ -9,6 +11,12 @@ export interface Snapshot {
   totalBytes: number | null;
   logicalProcessors: number | null;
   uptimeSeconds: number;
+  temperatures?: {
+    cpuCelsius: number | null;
+    gpuCelsius: number | null;
+    memoryCelsius: number | null;
+    storageCelsius: number | null;
+  };
   performance: {
     gpuPercent: number | null;
     dedicatedGpuBytes: number | null;
@@ -16,7 +24,7 @@ export interface Snapshot {
     diskWriteBytesPerSecond: number | null;
   };
   adapters: { id: number; name: string; receivedBytesPerSecond: number | null; sentBytesPerSecond: number | null }[] | null;
-  volumes: { drive: string; totalBytes: number; freeBytes: number }[] | null;
+  volumes: { drive: string; totalBytes: number; freeBytes: number; removable: boolean }[] | null;
   processes: ProcessGroup[] | null;
 }
 
@@ -24,16 +32,22 @@ export interface ProcessGroup {
   name: string;
   count: number;
   workingSetBytes: number;
+  privateBytes: number;
   cpuPercent: number | null;
+  gpuPercent: number | null;
   ioBytesPerSecond: number | null;
+  readBytesPerSecond: number | null;
+  writeBytesPerSecond: number | null;
+  networkEndpoints: number | null;
 }
 
-export function useSystem(paused: boolean) {
-  const [readings, setReadings] = useState<{ current?: Snapshot; history: { cpu: number | null; gpu: number | null }[] }>({ history: [] });
+export function useSystem(includeEndpoints: boolean) {
+  const [readings, setReadings] = useState<{ current?: Snapshot; history: HistorySample[] }>({ history: [] });
   const [failed, setFailed] = useState(false);
+  const shouldReadEndpoints = useEffectEvent(() => includeEndpoints);
 
   useEffect(() => {
-    if (paused || !isTauri()) return;
+    if (!isTauri()) return;
     let disposed = false;
     let visible = false;
     let busy = false;
@@ -46,17 +60,24 @@ export function useSystem(paused: boolean) {
       if (busy || disposed || !visible) return;
       busy = true;
       const version = visibilityVersion;
+      const newSegment = reset;
       try {
-        const next = await invoke<Snapshot>("system_snapshot", { reset });
+        const next = await invoke<Snapshot>("system_snapshot", { reset, includeEndpoints: shouldReadEndpoints() });
         if (disposed || !visible || version !== visibilityVersion) return;
+        const sampledAt = performance.now();
+        // Wait for delta-based CPU, GPU and I/O counters after visibility changes.
+        if (!newSegment) captureUsage(next, Date.now());
         reset = false;
         setFailed(false);
         setReadings(previous => ({
           current: next,
-          history: [...previous.history.slice(-59), { cpu: next.cpuPercent, gpu: next.performance.gpuPercent }],
+          history: recordUsage(previous.history, next, sampledAt, newSegment),
         }));
       } catch {
-        if (!disposed && visible && version === visibilityVersion) setFailed(true);
+        if (!disposed && visible && version === visibilityVersion) {
+          reset = true;
+          setFailed(true);
+        }
       } finally {
         busy = false;
         if (!disposed && visible) timer = window.setTimeout(sample, 1000);
@@ -93,7 +114,7 @@ export function useSystem(paused: boolean) {
       window.clearTimeout(timer);
       unsubscribe?.();
     };
-  }, [paused]);
+  }, []);
 
   return { ...readings, failed };
 }

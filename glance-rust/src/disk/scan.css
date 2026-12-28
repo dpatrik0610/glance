@@ -1,0 +1,105 @@
+.scan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; container-type: inline-size; font-variant-numeric: tabular-nums; }
+.scan-controls { padding: 10px 12px; }
+.scan-breakdown-panel { margin-top: 8px; }
+.scan-breakdown-panel > p:not(:last-child) { margin-bottom: 8px; }
+.scan-idle { display: grid; place-items: center; gap: 13px; padding: 24px 12px 30px; text-align: center; }
+.scan-idle .disk-ring { --ring-width: 210px; --ring-type: 28px; }
+.scan-toolbar { display: flex; align-items: center; gap: 8px; }
+.scan-path { min-width: 0; flex: 1; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scan-start { min-width: 76px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.scan-start:hover:enabled { background: var(--accent); filter: brightness(1.1); }
+.scan-up svg { transform: rotate(-90deg); }
+.scan [role=alert], .scan-dialog p { overflow-wrap: anywhere; }
+.scan-breakdown { display: flex; flex-wrap: wrap; gap: 5px 16px; font-size: 12px; color: var(--muted); }
+.scan-breakdown strong { color: var(--text); font-weight: 600; }
+.scan-breakdown i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.scan-bar { display: flex; width: 100%; height: 7px; border-radius: 4px; overflow: hidden; }
+.scan-results {
+  display: grid;
+  grid-template-columns: minmax(230px, min(38%, 380px)) minmax(0, 1fr);
+  height: clamp(275px, calc(100dvh - 370px), 780px);
+  gap: 14px;
+}
+.scan-list-panel, .scan-map-panel { min-height: 0; display: flex; flex-direction: column; gap: 7px; padding: 9px; }
+.scan-list { flex: 1; min-height: 0; overflow: auto; padding: 3px; }
+.scan-row { display: flex; align-items: center; }
+.scan-row button { font-size: 13px; padding: 9px 6px; }
+.scan-row button + button { color: var(--muted); font-size: 11px; }
+.scan-entry { position: relative; flex: 1; min-width: 0; }
+.scan-entry svg { width: 15px; color: var(--muted); }
+.scan-entry i { position: absolute; bottom: 1px; left: 0; height: 2px; background: var(--accent); border-radius: 2px; transform-origin: left; }
+.scan-map-frame { position: relative; overflow: hidden; flex: 1; min-height: 0; border-radius: 6px; }
+.scan-map { position: absolute; inset: 0; transform-origin: top left; }
+.scan-map button {
+  position: absolute;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--surface);
+  border-radius: 2px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  background: color-mix(in srgb, var(--tile-color) 85%, var(--surface));
+  color: var(--text);
+  font-size: 12px;
+  container-type: size;
+}
+.scan-map button:hover:enabled { border-color: var(--text); background: var(--tile-color); }
+.scan-map button:disabled { opacity: 1; }
+.scan-map button[data-dim=true] { opacity: .5; }
+.scan-subtiles, .scan-subtiles i { display: block; position: absolute; }
+.scan-subtiles { inset: 0; background: var(--surface); pointer-events: none; }
+.scan-subtiles i { background: var(--tile-color); border: .5px solid var(--surface); }
+.scan-map button[data-vanishing=true] .scan-subtiles { visibility: hidden; }
+.scan-tile-name {
+  display: none;
+  position: relative;
+  max-width: calc(100% - 8px);
+  margin: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scan-hover { min-height: 1.45em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scan-entry-actions {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  max-width: calc(100vw - 8px);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+}
+.scan-entry-actions:popover-open { display: grid; }
+.scan-entry-actions button { justify-content: flex-start; font-size: 13px; }
+.scan-entry-actions svg { width: 15px; height: 15px; }
+.scan-item-actions[aria-expanded=true] { background: var(--raised); }
+.scan-dialog { width: min(460px, 90vw); padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
+.scan-dialog::backdrop { background: #0006; }
+.scan-dialog p { margin-top: 6px; }
+.scan-dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: 16px; font-size: 13px; }
+@container (min-width: 72px) and (min-height: 25px) {
+  .scan-tile-name { display: block; }
+}
+@container (max-width: 625px) {
+  .scan-toolbar { flex-wrap: wrap; }
+  .scan-toolbar .scan-path { flex-basis: calc(100% - 60px); }
+  .scan-results { grid-template-columns: 1fr; height: auto; }
+  .scan-list { max-height: 275px; }
+  .scan-map-panel { grid-row: 1; height: 245px; }
+}
+
+@keyframes scan-result-enter { from { opacity: 0; translate: 0 12px; } }
+@keyframes scan-tile-enter { from { opacity: 0; scale: .8; } }
+@keyframes scan-bar-grow { from { scale: 0 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .scan-results { animation: scan-result-enter 320ms var(--motion-ease); }
+  .scan-bar, .scan-entry i { transform-origin: left; animation: scan-bar-grow 330ms var(--motion-ease); }
+  .scan-map:not([data-zoom]) button { animation: scan-tile-enter 320ms var(--motion-ease) var(--tile-delay) backwards; }
+  .scan-map button { transition: opacity 180ms ease-out, border-color 180ms ease-out; }
+  .scan-dialog[open] { animation: open-overlay 220ms var(--motion-ease); }
+}

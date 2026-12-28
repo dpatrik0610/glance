@@ -25,27 +25,3 @@ export function Network({ adapters }: { adapters?: Snapshot["adapters"] }) {
     </section>
   );
 }
-
-export function Disks({ snapshot }: { snapshot?: Snapshot }) {
-  const { volumes, performance } = snapshot ?? {};
-  return (
-    <section className="panel" aria-labelledby="disk-drives">
-      <h2 id="disk-drives"><Icon name="disk" />Fixed drives</h2>
-      <p className="details disk-rates">
-        <span>Read {bytes(performance?.diskReadBytesPerSecond, true)}</span>
-        <span>Write {bytes(performance?.diskWriteBytesPerSecond, true)}</span>
-      </p>
-      {volumes?.length ? (
-        <ul className="volumes">{volumes.map(volume => (
-          <li key={volume.drive}>
-            <div className="details">
-              <strong>{volume.drive}</strong>
-              <span>{bytes(volume.freeBytes)} free of {bytes(volume.totalBytes)}</span>
-            </div>
-            <UsageMeter used={volume.totalBytes - volume.freeBytes} total={volume.totalBytes} />
-          </li>
-        ))}</ul>
-      ) : <p className="details">{volumes ? "No fixed drives found" : "Drive capacity unavailable"}</p>}
-    </section>
-  );
-}

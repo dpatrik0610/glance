@@ -1,6 +1,8 @@
 mod devices;
 mod performance;
+mod process_network;
 mod processes;
+mod temperatures;
 
 use std::num::NonZeroU32;
 use std::sync::Mutex;
@@ -8,7 +10,8 @@ use std::time::{Duration, Instant};
 
 use devices::{Adapter, Network, Volume};
 use performance::{Performance, Query};
-use processes::{ProcessGroup, Processes};
+use processes::{ProcessDetail, ProcessGroup, Processes};
+use temperatures::{TemperatureSampler, Temperatures};
 
 use serde::Serialize;
 use windows_sys::Win32::Foundation::FILETIME;
@@ -31,17 +34,35 @@ pub(crate) struct Snapshot {
     volumes: Option<Vec<Volume>>,
     processes: Option<Vec<ProcessGroup>>,
     performance: Performance,
+    temperatures: Temperatures,
 }
 
 #[tauri::command]
-pub(crate) async fn system_snapshot(reset: bool) -> Result<Snapshot, String> {
+pub(crate) async fn system_snapshot(
+    reset: bool,
+    include_endpoints: Option<bool>,
+) -> Result<Snapshot, String> {
     static SAMPLER: Mutex<Option<Sampler>> = Mutex::new(None);
     tauri::async_runtime::spawn_blocking(move || {
         let mut sampler = SAMPLER.lock().map_err(|_| "System sampler unavailable")?;
-        Ok(sampler.get_or_insert_with(Sampler::default).sample(reset))
+        Ok(sampler
+            .get_or_insert_with(Sampler::default)
+            .sample(reset, include_endpoints.unwrap_or_default()))
     })
     .await
     .map_err(|_| "System sampler stopped".to_owned())?
+}
+
+#[tauri::command]
+pub(crate) async fn process_details(name: String) -> Result<Vec<ProcessDetail>, String> {
+    if name.is_empty() || name.len() > 1024 {
+        return Err("Invalid process name".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        processes::details_for(&name).ok_or_else(|| "Process details unavailable".to_owned())
+    })
+    .await
+    .map_err(|_| "Process details unavailable".to_owned())?
 }
 
 #[derive(Default)]
@@ -51,11 +72,12 @@ struct Sampler {
     processes: Processes,
     network: Network,
     query: Option<Query>,
+    temperatures: TemperatureSampler,
     volumes: Option<(Instant, Option<Vec<Volume>>)>,
 }
 
 impl Sampler {
-    fn sample(&mut self, reset: bool) -> Snapshot {
+    fn sample(&mut self, reset: bool, include_endpoints: bool) -> Snapshot {
         let now = Instant::now();
         let previous = self.last_sample.replace(now);
         let interval = previous
@@ -91,6 +113,13 @@ impl Sampler {
                 GetActiveProcessorCount(ALL_PROCESSOR_GROUPS),
             )
         };
+        let performance = self
+            .query
+            .as_mut()
+            .map_or_else(Performance::default, |query| {
+                query.sample(interval.is_some())
+            });
+        let network_endpoints = include_endpoints.then(process_network::endpoints).flatten();
         Snapshot {
             cpu_percent: cpu_percent(&mut self.cpu, uptime_ms),
             total_bytes: has_memory.then_some(memory.ullTotalPhys),
@@ -102,13 +131,17 @@ impl Sampler {
                 .volumes
                 .as_ref()
                 .and_then(|(_, volumes)| volumes.clone()),
-            processes: self.processes.sample(interval, processors),
-            performance: self
-                .query
-                .as_mut()
-                .map_or_else(Performance::default, |query| {
-                    query.sample(interval.is_some())
-                }),
+            processes: self.processes.sample(
+                interval,
+                processors,
+                self.query
+                    .as_ref()
+                    .filter(|_| performance.gpu_percent.is_some())
+                    .map(|query| &query.gpu_processes),
+                network_endpoints.as_ref(),
+            ),
+            performance,
+            temperatures: self.temperatures.sample(now),
         }
     }
 }
@@ -172,7 +205,7 @@ mod tests {
 
     #[test]
     fn windows_reports_physical_memory() {
-        let snapshot = Sampler::default().sample(true);
+        let snapshot = Sampler::default().sample(true, false);
         let total = snapshot.total_bytes.expect("missing physical memory");
         let available = snapshot.available_bytes.expect("missing available memory");
         assert!(total > 0 && available <= total);

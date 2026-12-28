@@ -7,7 +7,7 @@ use windows_sys::Win32::{
         Ndis::IfOperStatusUp,
     },
     Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives},
-    System::WindowsProgramming::DRIVE_FIXED,
+    System::WindowsProgramming::{DRIVE_FIXED, DRIVE_REMOVABLE},
 };
 
 // FilterInterface in MIB_IF_ROW2.InterfaceAndOperStatusFlags.
@@ -94,6 +94,7 @@ pub(super) struct Volume {
     drive: String,
     total_bytes: u64,
     free_bytes: u64,
+    removable: bool,
 }
 
 pub(super) fn volumes() -> Option<Vec<Volume>> {
@@ -109,17 +110,19 @@ pub(super) fn volumes() -> Option<Vec<Volume>> {
         }
         let root = [u16::from(letter), b':' as u16, b'\\' as u16, 0];
         let (mut capacity, mut free) = (0, 0);
+        // SAFETY: Root is NUL-terminated.
+        let kind = unsafe { GetDriveTypeW(root.as_ptr()) };
         // SAFETY: Root is NUL-terminated and the output pointers are writable.
-        let available = unsafe {
-            GetDriveTypeW(root.as_ptr()) == DRIVE_FIXED
-                && GetDiskFreeSpaceExW(root.as_ptr(), ptr::null_mut(), &mut capacity, &mut free)
-                    != 0
-        };
+        let available = matches!(kind, DRIVE_FIXED | DRIVE_REMOVABLE)
+            && unsafe {
+                GetDiskFreeSpaceExW(root.as_ptr(), ptr::null_mut(), &mut capacity, &mut free) != 0
+            };
         if available && capacity > 0 {
             volumes.push(Volume {
                 drive: format!("{}:", char::from(letter)),
                 total_bytes: capacity,
                 free_bytes: free.min(capacity),
+                removable: kind == DRIVE_REMOVABLE,
             });
         }
     }

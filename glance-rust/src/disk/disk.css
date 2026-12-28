@@ -1,0 +1,154 @@
+.disk-drives { margin-bottom: 16px; }
+.disk-drives-header, .disk-rates, .disk-drive header, .disk-drive h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.disk-drives-header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.disk-rates { gap: 14px; font-variant-numeric: tabular-nums; }
+.disk-drive-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.disk-drive { padding: 10px 12px; }
+.disk-drive[data-selected=true] { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.disk-drive header { justify-content: space-between; }
+.disk-drive h3 { margin: 0; font-size: 15px; }
+.disk-drive h3 svg { color: var(--accent); }
+.disk-drive button { padding: 3px 6px; font-size: 12px; color: var(--muted); }
+.disk-drive button svg { width: 14px; height: 14px; }
+.disk-drive .details, .clean-content strong { font-variant-numeric: tabular-nums; }
+
+.clean-content { display: grid; gap: 12px; }
+.clean-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  padding: 12px 16px;
+}
+.disk-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--ring-width, 150px);
+  aspect-ratio: 1;
+}
+.disk-ring svg, .disk-ring-comet, .disk-sparks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.disk-ring svg { fill: none; stroke-width: 8.5; }
+.disk-ring-track { stroke: var(--border); }
+.disk-ring-copy {
+  display: grid;
+  gap: 1px;
+  max-width: 76%;
+  text-align: center;
+}
+.disk-ring-copy strong { font: 650 var(--ring-type, 21px)/1.15 "Segoe UI Variable Display", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.disk-ring[data-success=true] strong { color: var(--success); }
+.disk-ring-comet {
+  pointer-events: none;
+  background: conic-gradient(from 220deg, transparent 76%, #ffffff14 85%, #ffffffe8);
+  mask: radial-gradient(transparent 58%, #000 59%, #000 65%, transparent 66%);
+}
+.disk-sparks { pointer-events: none; }
+.disk-sparks i {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  opacity: 0;
+}
+.clean-group > ul { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 5px 8px; }
+.clean-group .clean-item:first-child { border-top: 0; }
+.clean-row:hover, .clean-row:focus-within { background: var(--raised); border-radius: 8px; }
+.clean-summary-details { flex: 1; min-width: 100px; }
+.clean-summary ul, .clean-group ul, .clean-dialog ul { list-style: none; margin: 0; padding: 0; }
+.clean-summary ul { display: grid; gap: 3px; width: min(185px, 100%); }
+.clean-summary li, .clean-dialog li { display: flex; justify-content: space-between; gap: 12px; }
+.clean-summary li span, .clean-group h2 { display: flex; align-items: center; gap: 7px; }
+.clean-summary i, .clean-group i { width: 8px; height: 8px; flex: none; border-radius: 50%; }
+.clean-summary ul + :is(.details, .loader) { margin-top: 6px; }
+.clean-actions { display: flex; gap: 6px; }
+.clean-actions .clean-primary { background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.clean-actions .clean-primary:hover:enabled { background: color-mix(in srgb, var(--accent), var(--text) 15%); }
+.clean-group h2 { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.clean-group > .details { margin-bottom: 4px; }
+.clean-item { border-top: 1px solid var(--border); }
+.clean-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content auto auto;
+  gap: 4px;
+  align-items: center;
+  min-height: 48px;
+  padding: 4px 2px;
+}
+.clean-row label { display: flex; align-items: center; gap: 9px; cursor: pointer; min-width: 0; }
+.clean-row input[type=checkbox] {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  cursor: inherit;
+}
+.clean-row input[type=checkbox]:checked {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--on-accent) 3px, var(--accent) 3.5px);
+}
+.clean-row input[type=checkbox]:disabled { opacity: .55; cursor: default; }
+@media (forced-colors: active) {
+  .clean-row input[type=checkbox] { appearance: auto; }
+}
+.clean-row small { display: block; overflow-wrap: anywhere; }
+.clean-size { padding-inline: 5px; font-variant-numeric: tabular-nums; }
+.clean-row-action { width: 30px; height: 30px; padding: 0; color: var(--muted); }
+.clean-row-action svg, .clean-locations svg { width: 15px; height: 15px; }
+.clean-group .clean-locations { padding: 1px 0 8px 26px; }
+.clean-locations button { max-width: 100%; text-align: start; color: var(--muted); }
+.clean-locations span { overflow-wrap: anywhere; }
+.clean-dialog {
+  width: min(440px, calc(100% - 24px));
+  max-height: 80vh;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+.clean-dialog::backdrop { background: #0007; }
+.clean-dialog > p { margin: 6px 0 10px; }
+.clean-dialog li { padding: 5px 0; border-top: 1px solid var(--border); }
+.clean-dialog li strong { white-space: nowrap; }
+.clean-dialog .clean-actions { justify-content: flex-end; margin-top: 13px; }
+
+@media (max-width: 600px) {
+  .clean-summary .disk-ring { --ring-width: 113px; --ring-type: 17px; }
+  .clean-size { font-size: 12px; }
+}
+
+@keyframes disk-orbit { to { rotate: 1turn; } }
+@keyframes disk-burst {
+  from { opacity: 1; transform: rotate(var(--spark-angle)) translateX(52px); }
+  to { opacity: 0; transform: rotate(var(--spark-angle)) translateX(calc(var(--spark-end) * 1.65)); }
+}
+@keyframes disk-pull {
+  0% { opacity: 0; transform: rotate(var(--spark-angle)) translateX(calc(var(--spark-end) * 1.9)); }
+  45% { opacity: .8; }
+  100% { opacity: 0; transform: rotate(calc(var(--spark-angle) + 35deg)) translateX(46px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .disk-ring-slice { transition: stroke-dasharray 560ms var(--motion-ease), stroke-dashoffset 560ms var(--motion-ease); }
+  .disk-ring-comet { animation: disk-orbit 1.12s linear infinite; }
+  .disk-sparks i { animation: disk-burst 720ms ease-out var(--spark-delay); }
+  .disk-sparks-inward i { animation: disk-pull 1.4s ease-in var(--spark-delay) infinite; }
+  .clean-dialog[open] { animation: open-overlay 220ms var(--motion-ease); }
+}
+@media (prefers-reduced-motion: reduce) { .disk-ring-comet { display: none; } }
