@@ -4,6 +4,7 @@ import { Icon } from "../Icon";
 import { Page, PageTabs, type PageTab } from "../layout/Page";
 import type { Theme } from "../themes/theme";
 import { TerminalPane, type ScrollEdge, type ShellProfile, type TerminalScroll } from "./TerminalPane";
+import { FolderPanel } from "./FolderPanel";
 import { TerminalMenu } from "./TerminalMenu";
 import { TabSettings, type TabAppearance } from "./TabSettings";
 import type { useExplorer } from "./useExplorer";
@@ -27,6 +28,8 @@ export default function CliPage({ visible, theme, explorer }: {
   const [profile, setProfile] = useState<ShellProfile>("powerShell");
   const [tabs, setTabs] = useState<SessionTab[]>([]);
   const [selected, setSelected] = useState("");
+  const [foldersOpen, setFoldersOpen] = useState(false);
+  const folderToggle = useRef<HTMLButtonElement>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [editing, setEditing] = useState("");
   const sequence = useRef(0);
@@ -126,26 +129,30 @@ export default function CliPage({ visible, theme, explorer }: {
               <Icon name="plus" /> New tab
             </button>
             {tabs.length > 0 && (
-              <>
-                <button type="button" aria-label="Find in terminal" aria-expanded={findOpen}
-                  title="Find in terminal (Ctrl+Shift+F)" onClick={() => setFindOpen(open => !open)}>
-                  <Icon name="search" />
-                </button>
-                <button type="button" aria-label="Edit active tab" aria-haspopup="dialog"
-                  title="Edit active tab" onClick={() => setEditing(selected)}><Icon name="palette" /></button>
-              </>
+              <button type="button" aria-label="Find in terminal" aria-expanded={findOpen}
+                title="Find in terminal (Ctrl+Shift+F)" onClick={() => setFindOpen(open => !open)}>
+                <Icon name="search" />
+              </button>
             )}
-            <TerminalMenu visible={visible} profile={profile} onProfile={setProfile} onOpen={openTab}
-              full={full} onScrollTo={selected ? scrollTo : undefined} />
+            <button type="button" ref={folderToggle} aria-label="Quick folders" title="Quick folders"
+              aria-expanded={foldersOpen} aria-controls="cli-folder-panel" onClick={() => setFoldersOpen(open => !open)}>
+              <Icon name="folder" />
+            </button>
+            <TerminalMenu visible={visible} profile={profile} onProfile={setProfile}
+              onEdit={selected ? () => setEditing(selected) : undefined} onScrollTo={selected ? scrollTo : undefined} />
           </div>
         </div>
         {overflow && <p className="danger" role="alert">All 8 tabs are in use. Close a tab and try Open CLI again.</p>}
-        {tabs.length === 0 && <p className="cli-empty">Open a tab to start a shell.</p>}
-        {tabs.map(tab => (
-          <TerminalPane key={tab.id} tab={tab.id} active={selected === tab.id} profile={tab.profile}
-            directory={tab.directory} theme={theme} findOpen={findOpen && selected === tab.id}
-            onCloseFind={() => setFindOpen(false)} ref={selected === tab.id ? activeTerminal : undefined} />
-        ))}
+        <div className="cli-body">
+          {tabs.length === 0 && <p className="cli-empty">Open a tab to start a shell.</p>}
+          {tabs.map(tab => (
+            <TerminalPane key={tab.id} tab={tab.id} active={selected === tab.id} profile={tab.profile}
+              directory={tab.directory} theme={theme} findOpen={findOpen && selected === tab.id}
+              onCloseFind={() => setFindOpen(false)} ref={selected === tab.id ? activeTerminal : undefined} />
+          ))}
+          <FolderPanel open={foldersOpen} full={full} onOpen={openTab}
+            onClose={() => { setFoldersOpen(false); folderToggle.current?.focus(); }} />
+        </div>
       </section>
       {visible && editedTab && (
         <TabSettings key={editedTab.id} appearance={editedTab} defaultName={editedTab.label} accent={theme.accent}

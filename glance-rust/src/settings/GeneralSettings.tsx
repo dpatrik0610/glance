@@ -2,7 +2,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { WindowsSettings } from "./WindowsSettings";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { glowRange, opacityRange, parseGeneral, refreshRange } from "./general";
+import { opacityRange, parseGeneral, percentRange, refreshRange } from "./general";
 
 const key = "glance.general";
 type Preferences = ReturnType<typeof parseGeneral>;
@@ -25,7 +25,8 @@ function usePreferences() {
     const { style } = document.documentElement;
     style.setProperty("--window-opacity", prefs.opacity + "%");
     style.setProperty("--glow", String(prefs.glow / 100));
-  }, [prefs.opacity, prefs.glow]);
+    style.setProperty("--terminal-transparency", prefs.terminalTransparency + "%");
+  }, [prefs.opacity, prefs.glow, prefs.terminalTransparency]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -69,7 +70,7 @@ export function GeneralSettings() {
   const settings = useGeneral();
   const { save, pending, windowError, saveError } = settings;
 
-  function slider(id: "refreshMs" | "opacity" | "glow", label: string, range: typeof refreshRange) {
+  function slider(id: "refreshMs" | "opacity" | "glow" | "terminalTransparency", label: string, range: typeof refreshRange) {
     const value = settings[id];
     const text = value + (id === "refreshMs" ? " ms" : "%");
     return (
@@ -97,13 +98,17 @@ export function GeneralSettings() {
       <section id="settings-window" className="page-settings" tabIndex={-1}>
         <h2>Window</h2>
         {slider("opacity", "Window opacity", opacityRange)}
-        {slider("glow", "Color glow", glowRange)}
+        {slider("glow", "Color glow", percentRange)}
         <label className="general-row">
           Always on top
           <input type="checkbox" role="switch" checked={settings.alwaysOnTop} disabled={pending}
             onChange={event => save({ alwaysOnTop: event.target.checked })} />
         </label>
         {windowError && <p role="alert" className="danger">Windows could not apply the always-on-top preference.</p>}
+      </section>
+      <section id="settings-terminal" className="page-settings" tabIndex={-1}>
+        <h2>Terminal</h2>
+        {slider("terminalTransparency", "Background transparency", percentRange)}
       </section>
       {saveError && <p role="alert" className="danger">Changes apply only to this window. Settings could not be saved.</p>}
     </>

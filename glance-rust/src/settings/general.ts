@@ -1,6 +1,6 @@
 export const refreshRange = { min: 250, max: 5000, step: 250 };
 export const opacityRange = { min: 10, max: 100, step: 1 };
-export const glowRange = { min: 0, max: 100, step: 1 };
+export const percentRange = { min: 0, max: 100, step: 1 };
 
 function setting(value: unknown, { min, max, step }: typeof refreshRange, fallback: number) {
   return typeof value === "number" && value >= min && value <= max && value % step === 0 ? value : fallback;
@@ -16,7 +16,8 @@ export function parseGeneral(raw: string | null) {
   return {
     refreshMs: setting(prefs.refreshMs, refreshRange, 1000),
     opacity: setting(prefs.opacity, opacityRange, 78),
-    glow: setting(prefs.glow, glowRange, 60),
+    glow: setting(prefs.glow, percentRange, 60),
+    terminalTransparency: setting(prefs.terminalTransparency, percentRange, 0),
     alwaysOnTop: prefs.alwaysOnTop === true,
     fahrenheit: prefs.fahrenheit === true,
   };

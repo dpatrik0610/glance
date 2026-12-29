@@ -29,6 +29,7 @@ function SettingsOutline() {
       {isTauri() && <a href="#settings-windows">Windows</a>}
       <a href="#settings-monitoring">Monitoring</a>
       <a href="#settings-window">Window</a>
+      <a href="#settings-terminal">Terminal</a>
       <strong><Icon name="palette" />Appearance</strong>
       <a href="#settings-colors">Color theme</a>
       <a href="#settings-custom">Custom themes</a>

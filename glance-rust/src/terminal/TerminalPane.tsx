@@ -7,6 +7,7 @@ import { Loader } from "../components/Loader";
 import { Icon } from "../Icon";
 import type { Theme } from "../themes/theme";
 import { attachSmoothCaret } from "./smoothCaret";
+import { attachTerminalScroll } from "./terminalScroll";
 import "@xterm/xterm/css/xterm.css";
 
 export type ShellProfile = "powerShell" | "commandPrompt";
@@ -19,13 +20,13 @@ type Status = "starting" | { text: string; error?: boolean } | null;
 
 function terminalTheme(colors: Theme["colors"]): ITheme {
   return {
-    background: colors.bg,
+    background: colors.bg + "00",
     foreground: colors.text,
     cursor: colors.accent,
     cursorAccent: colors["on-accent"],
     selectionBackground: colors.muted + "55",
-    scrollbarSliderBackground: colors.muted + "99",
-    scrollbarSliderHoverBackground: colors.muted + "CC",
+    scrollbarSliderBackground: colors.muted + "70",
+    scrollbarSliderHoverBackground: colors.accent + "BB",
     scrollbarSliderActiveBackground: colors.accent,
   };
 }
@@ -76,6 +77,7 @@ export function TerminalPane({ tab, active, profile, directory, theme, findOpen,
       fontSize: 14,
       lineHeight: 1.15,
       scrollback: 2500,
+      allowTransparency: true,
       disableStdin: true,
       linkHandler: { activate() {} },
     });
@@ -83,6 +85,7 @@ export function TerminalPane({ tab, active, profile, directory, theme, findOpen,
     term.loadAddon(fit);
     term.open(element);
     const detachCaret = attachSmoothCaret(term, element);
+    const detachScroll = attachTerminalScroll(term, element);
     terminal.current = term;
     let id: number | undefined;
     let opening = false;
@@ -196,6 +199,7 @@ export function TerminalPane({ tab, active, profile, directory, theme, findOpen,
       input.dispose();
       resize.dispose();
       detachCaret();
+      detachScroll();
       term.dispose();
       terminal.current = null;
       search.current = null;
