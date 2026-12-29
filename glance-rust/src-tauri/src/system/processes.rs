@@ -209,7 +209,7 @@ fn executable_path(pid: u32, created: u64, buffer: &mut Vec<u16>) -> Option<Stri
     (ok != 0).then(|| String::from_utf16_lossy(&buffer[..size as usize]))
 }
 
-fn visit_processes(
+pub(super) fn visit_processes(
     buffer: &mut Vec<u64>,
     mut visit: impl FnMut(&SYSTEM_PROCESS_INFORMATION, usize, &str),
 ) -> Option<()> {

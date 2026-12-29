@@ -1,0 +1,149 @@
+.network-page {
+  container: network / inline-size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.network-summary, .network-body { display: grid; gap: 12px; }
+.network-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.network-body { flex: 1; min-height: 360px; grid-template-columns: .9fr 1.3fr 1.2fr; grid-template-rows: minmax(0, 1fr); }
+.network-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.network-panel.metric { padding: 12px 14px; }
+.network-summary h2 { font-size: 14px; font-weight: 500; }
+.network-summary .reading { font-size: clamp(19px, 2.55cqw, 27px); overflow-wrap: anywhere; }
+.network-summary .details, .network-adapters p, .network-copy, .network-connections td {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.network-connections header { display: flex; align-items: center; gap: 9px; }
+.network-ip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 9px;
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.network-ip .network-copy {
+  display: flex;
+  color: var(--accent);
+  font-size: clamp(18px, 5.9cqw, 24px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.network-ip .network-copy:hover span { text-decoration: underline; }
+.network-links { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 12px; }
+.network-adapters { flex: 1; }
+.network-diagnostics { flex: none; }
+.network-diagnostics dl { margin: 8px 0 0; }
+.network-diagnostics dl > div { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 3px 0; }
+.network-diagnostics dt { color: var(--muted); font-size: 14px; }
+.network-diagnostics dd { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
+.network-diagnostics dd::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.network-diagnostics dd[data-state=ok]::before { background: #4cc37a; }
+.network-diagnostics dd[data-state=missing]::before { background: #f5ae56; }
+@container (max-width: 276px) {
+  .network-ip { column-gap: 4px; }
+  .network-ip .network-copy { gap: 3px; font-size: 16px; }
+}
+.network-ip .network-copy svg { color: var(--accent); }
+.network-ip svg { width: 14px; height: 14px; }
+.network-ip button:not(.network-copy) { padding: 4px; color: var(--muted); }
+.network-ip p { grid-column: 1 / -1; min-height: 17px; font-size: 13px; }
+.network-ip p, .network-ip button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.network-spark { position: relative; height: 30px; margin-top: auto; cursor: crosshair; }
+.metric .network-spark { padding-top: 8px; height: 38px; }
+.network-spark svg { display: block; width: 100%; height: 100%; }
+.network-spark span, .network-toast {
+  position: absolute;
+  pointer-events: none;
+  padding: 4px 8px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+  translate: -50% 0;
+  z-index: 1;
+}
+.network-spark span { bottom: 100%; }
+.network-toast { left: 50%; bottom: 16px; background: var(--accent); color: var(--on-accent); padding: 6px 14px; border-radius: 16px; }
+.network-scroll { margin-top: 12px; overflow: auto; scrollbar-gutter: stable; }
+.network-adapters article { overflow-wrap: anywhere; }
+.network-adapters dl { margin: 6px 0 16px; }
+.network-adapters dl > div { display: grid; grid-template-columns: 60px minmax(0, 1fr); }
+.network-adapters dd { margin: 0; }
+.network-adapters dt { line-height: 23px; }
+.network-copy {
+  display: block;
+  max-width: 100%;
+  width: fit-content;
+  font: 13.5px/21px Consolas, monospace;
+  text-align: left;
+  padding: 0;
+  border-radius: 4px;
+}
+.network-copy:hover:enabled { color: var(--accent); background: transparent; }
+.network-connections header { flex-wrap: wrap; }
+.network-connections input {
+  flex: 1;
+  width: 0;
+  min-width: 64px;
+  max-width: 140px;
+  margin-left: auto;
+  padding: 5px 8px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 14px;
+}
+.network-connections table { width: 100%; table-layout: fixed; border-spacing: 0; font-size: 14px; text-align: left; }
+.network-connections th { font-weight: 500; padding-bottom: 6px; position: sticky; top: 0; background: var(--surface); }
+.network-connections th:first-child { width: 34%; }
+.network-connections :is(th,td):last-child { width: 44px; text-align: right; }
+.network-connections th, .network-connections td:not(:first-child) { color: var(--muted); }
+.network-connections td:first-child { padding-right: 6px; }
+.network-connections td:last-child { font-family: Consolas, monospace; }
+@container network (max-width: 805px) {
+  .network-summary .details { white-space: normal; font-size: 12px; }
+  .network-body { flex: none; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: 380px 350px; }
+  .network-connections { grid-column: 1 / -1; }
+  .network-panel { padding: 10px; }
+}
+@container network (max-width: 530px) {
+  .network-body { grid-template-columns: 1fr; grid-template-rows: auto 380px 350px; }
+  .network-adapters { flex: auto; max-height: 320px; }
+}
+
+@container network (min-width: 806px) and (max-width: 975px) {
+  .network-panel { padding: 10px; }
+  .network-summary .details { font-size: 12px; }
+  .network-body, .network-summary { gap: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metric .network-spark path { transition: d 200ms ease-out; }
+  .network-toast { animation: network-toast-in 150ms ease-out; }
+}
+@keyframes network-toast-in { from { opacity: 0; translate: -50% 5px; } }
+@media (max-height: 660px) {
+  .network-summary .metric { padding-block: 7px; }
+  .network-summary .reading { margin-block: 3px; }
+  .network-summary .network-spark { height: 30px; padding-top: 4px; }
+  .speed-test .speed-gauge { min-height: 140px; }
+}

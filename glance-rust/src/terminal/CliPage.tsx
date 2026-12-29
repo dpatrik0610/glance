@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { usePages } from "../layout/PageSettings";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { Page, PageTabs, type PageTab } from "../layout/Page";
 import type { Theme } from "../themes/theme";
 import { TerminalPane, type ScrollEdge, type ShellProfile, type TerminalScroll } from "./TerminalPane";
 import { TerminalMenu } from "./TerminalMenu";
 import { TabSettings, type TabAppearance } from "./TabSettings";
+import type { useExplorer } from "./useExplorer";
 import "./cli.css";
 
 const profiles = {
@@ -17,7 +19,11 @@ interface SessionTab extends PageTab<string>, TabAppearance {
   directory: string;
 }
 
-export default function CliPage({ visible, theme }: { visible: boolean; theme: Theme["colors"] }) {
+export default function CliPage({ visible, theme, explorer }: {
+  visible: boolean;
+  theme: Theme["colors"];
+  explorer: ReturnType<typeof useExplorer>;
+}) {
   const [profile, setProfile] = useState<ShellProfile>("powerShell");
   const [tabs, setTabs] = useState<SessionTab[]>([]);
   const [selected, setSelected] = useState("");
@@ -27,7 +33,20 @@ export default function CliPage({ visible, theme }: { visible: boolean; theme: T
   const newTab = useRef<HTMLButtonElement>(null);
   const activeTerminal = useRef<TerminalScroll>(null);
   const editedTab = tabs.find(tab => tab.id === editing);
-  const full = tabs.length >= 8;
+  const { setCliOpen } = usePages();
+  const [overflow, setOverflow] = useState(false);
+  const remaining = 8 - tabs.length;
+  const full = remaining === 0;
+  const handled = useRef<string[]>([]);
+
+  const openFolders = useEffectEvent((folders: string[]) => {
+    if (!folders.length || handled.current === folders) return;
+    handled.current = folders;
+    for (const folder of folders.slice(0, remaining)) openTab(folder);
+    setOverflow(folders.length > remaining);
+    explorer.consumed(folders.length);
+  });
+  useEffect(() => { openFolders(explorer.folders); }, [explorer.folders]);
 
   useEffect(() => {
     if (visible && selected) {
@@ -37,6 +56,7 @@ export default function CliPage({ visible, theme }: { visible: boolean; theme: T
 
   function openTab(directory = "", shell = profile, appearance: TabAppearance = {}) {
     if (full) return;
+    setCliOpen(true);
     const number = ++sequence.current;
     const id = "cli-session-" + number;
     setTabs(current => [...current, {
@@ -51,12 +71,14 @@ export default function CliPage({ visible, theme }: { visible: boolean; theme: T
   }
 
   function closeTab(id: string) {
+    setOverflow(false);
     const index = tabs.findIndex(tab => tab.id === id);
     const next = id === selected
       ? tabs[index + 1] ?? tabs[index - 1]
       : tabs.find(tab => tab.id === selected);
     setTabs(current => current.filter(tab => tab.id !== id));
     setSelected(next?.id ?? "");
+    if (!next) setCliOpen(false);
     if (next) document.getElementById(next.id + "-tab")?.focus();
     else {
       setFindOpen(false);
@@ -117,6 +139,7 @@ export default function CliPage({ visible, theme }: { visible: boolean; theme: T
               full={full} onScrollTo={selected ? scrollTo : undefined} />
           </div>
         </div>
+        {overflow && <p className="danger" role="alert">All 8 tabs are in use. Close a tab and try Open CLI again.</p>}
         {tabs.length === 0 && <p className="cli-empty">Open a tab to start a shell.</p>}
         {tabs.map(tab => (
           <TerminalPane key={tab.id} tab={tab.id} active={selected === tab.id} profile={tab.profile}

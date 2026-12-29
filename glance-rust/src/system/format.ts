@@ -13,6 +13,6 @@ export function percent(value: number | null | undefined, digits = 0) {
   return value == null ? "—" : value.toFixed(digits) + "%";
 }
 
-export function temperature(value: number) {
-  return Math.round(value) + " °C";
+export function temperature(celsius: number, fahrenheit: boolean) {
+  return fahrenheit ? Math.round(celsius * 9 / 5 + 32) + " °F" : Math.round(celsius) + " °C";
 }

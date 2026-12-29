@@ -65,7 +65,7 @@ impl Query {
         })
     }
 
-    pub(super) fn sample(&mut self, continuous: bool) -> Performance {
+    pub(super) fn sample(&mut self, continuous: bool, include_processes: bool) -> Performance {
         self.gpu_processes.clear();
         // SAFETY: The query owns the handle.
         if unsafe { PdhCollectQueryData(self.handle) } != 0 {
@@ -76,7 +76,7 @@ impl Query {
             for (name, value) in array(self.gpu, &mut self.buffer) {
                 if let Some((pid, engine)) = engine_instance(name) {
                     *engines.entry(engine).or_insert(0.0) += value;
-                    if value > 0.0 {
+                    if include_processes && value > 0.0 {
                         let busiest = self.gpu_processes.entry(pid).or_insert(0.0);
                         *busiest = busiest.max(value);
                     }

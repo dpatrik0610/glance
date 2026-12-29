@@ -1,3 +1,4 @@
+import { usePages } from "./PageSettings";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { pages, type PageId } from "./pages";
@@ -11,7 +12,8 @@ export function QuickNavigation({ onSelect, onDismiss }: {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const filter = query.trim().toLowerCase();
-  const results = pages.filter(page => page.label.toLowerCase().includes(filter));
+  const { available } = usePages();
+  const results = pages.filter(page => available(page) && page.label.toLowerCase().includes(filter));
   const selected = results[index];
 
   useLayoutEffect(() => {

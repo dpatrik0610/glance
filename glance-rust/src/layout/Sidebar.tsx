@@ -1,3 +1,4 @@
+import { usePages } from "./PageSettings";
 import { useState } from "react";
 import { Icon } from "../Icon";
 import { GlanceIcon, GlanceMark } from "../components/GlanceMark";
@@ -11,6 +12,7 @@ function NavigationGroup({ id, label, pages, page, onSelect }: {
   onSelect: (page: PageId) => void;
 }) {
   const [open, setOpen] = useState(true);
+  if (!pages.length) return null;
   return (
     <div>
       <button className="group-toggle" aria-expanded={open} aria-controls={id}
@@ -34,6 +36,7 @@ export function Sidebar({ page, onSelect, collapsed }: {
   onSelect: (page: PageId) => void;
   collapsed: boolean;
 }) {
+  const { inSidebar } = usePages();
   return (
     <div className="sidebar-slot" data-collapsed={collapsed} inert={collapsed} aria-hidden={collapsed}>
       <nav className="sidebar" id="main-sidebar" aria-label="Main">
@@ -44,8 +47,8 @@ export function Sidebar({ page, onSelect, collapsed }: {
           </div>
         </div>
         <div className="sidebar-pages">
-          <NavigationGroup id="monitor-pages" label="Monitor" pages={monitorPages} page={page} onSelect={onSelect} />
-          <NavigationGroup id="developer-pages" label="Developer tools" pages={developerPages} page={page} onSelect={onSelect} />
+          <NavigationGroup id="monitor-pages" label="Monitor" pages={monitorPages.filter(inSidebar)} page={page} onSelect={onSelect} />
+          <NavigationGroup id="developer-pages" label="Developer tools" pages={developerPages.filter(inSidebar)} page={page} onSelect={onSelect} />
         </div>
         <div className="sidebar-footer">
           <button type="button" className="nav-item sidebar-settings" title={settingsPage.label} aria-label={settingsPage.label}

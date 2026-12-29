@@ -7,7 +7,7 @@ export const percentMetrics: readonly HistoryMetric[] = ["cpu", "gpu", "memory"]
 
 export interface ProcessUsage {
   name: string;
-  count: number;
+  count?: number;
   value: number;
 }
 
@@ -35,11 +35,11 @@ function topProcesses(groups: ProcessGroup[], field: "cpuPercent" | "gpuPercent"
   return top;
 }
 
-export function recordUsage(history: HistorySample[], next: Snapshot, at: number, reset: boolean): HistorySample[] {
+export function recordUsage(history: HistorySample[], next: Snapshot, at: number, reset: boolean, refreshMs = 1000): HistorySample[] {
   const previous = history[history.length - 1];
   return [
     ...history.filter(sample => sample.at >= at - historyDuration),
-    usageSample(next, at, reset || !previous || at - previous.at > 2500),
+    usageSample(next, at, reset || !previous || at - previous.at > refreshMs * 2.5),
   ];
 }
 
@@ -68,31 +68,31 @@ export function usageSample(next: Snapshot, at: number, startsSegment: boolean):
   };
 }
 
-export function chartX(at: number, latest: number) {
-  return 119 - 118 * (latest - at) / historyDuration;
+export function chartX(at: number, latest: number, duration = historyDuration) {
+  return 119 - 118 * (latest - at) / duration;
 }
 
 export function chartY(value: number, max: number) {
   return 28 - Math.max(0, Math.min(1, value / max)) * 26;
 }
 
-export function sampleAtPosition(history: HistorySample[], position: number) {
+export function sampleAtPosition(history: HistorySample[], position: number, step?: number) {
   const latest = history[history.length - 1];
   if (!latest) return undefined;
-  const at = latest.at - (119 - 120 * position) / 118 * historyDuration;
-  let distance = 750;
-  let nearest: HistorySample | undefined;
-  for (const sample of history) {
-    const difference = Math.abs(sample.at - at);
-    if (difference < distance) {
-      nearest = sample;
-      distance = difference;
-    }
+  if (step) {
+    const fraction = Math.max(0, Math.min(1, (120 * position - 1) / 118));
+    return history[Math.round(fraction * (history.length - 1))];
   }
-  return nearest;
+  const at = latest.at - (119 - 120 * position) / 118 * historyDuration;
+  const index = history.findIndex(sample => sample.at >= at);
+  const right = history[index];
+  const left = index < 0 ? latest : history[index - 1];
+  const nearest = !left || (right && right.at - at < at - left.at) ? right : left;
+  if (left && right && !right.startsSegment) return nearest;
+  return Math.abs(nearest.at - at) < 750 ? nearest : undefined;
 }
 
-export function usagePath(history: HistorySample[], metric: HistoryMetric, max = 100) {
+export function usagePath(history: HistorySample[], metric: HistoryMetric, max = 100, duration = historyDuration) {
   const last = history[history.length - 1];
   if (!last) return "";
   let path = "";
@@ -103,7 +103,7 @@ export function usagePath(history: HistorySample[], metric: HistoryMetric, max =
       connected = false;
       continue;
     }
-    const x = chartX(sample.at, last.at).toFixed(2);
+    const x = chartX(sample.at, last.at, duration).toFixed(2);
     const y = chartY(value, max).toFixed(1);
     path += connected && !sample.startsSegment ? `L${x} ${y}` : `M${x} ${y}h0`;
     connected = true;

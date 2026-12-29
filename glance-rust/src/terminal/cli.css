@@ -71,7 +71,7 @@
 .cli-folders li span { overflow: hidden; text-overflow: ellipsis; }
 .cli-remove-folder { color: var(--muted); }
 .cli-remove-folder:hover { color: var(--danger); }
-.cli-menu-error { padding: 5px 6px 0; font-size: 13px; overflow-wrap: anywhere; }
+.cli-menu-error { padding: 5px 6px 0; font-size: 14px; overflow-wrap: anywhere; }
 .cli-output-actions { display: grid; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
 .cli-output-actions button { justify-content: flex-start; }
 .cli-tab-settings {
@@ -106,7 +106,7 @@
 .cli-terminal .xterm { height: 100%; background: var(--bg); }
 .cli-terminal .xterm .xterm-viewport { background: inherit; overflow: hidden; }
 .cli-terminal .xterm .xterm-scrollable-element > .scrollbar.vertical { opacity: 1; }
-.cli-status { color: var(--muted); font-size: 13px; padding: 4px 10px; overflow-wrap: anywhere; }
+.cli-status { color: var(--muted); font-size: 14px; padding: 4px 10px; overflow-wrap: anywhere; }
 .cli-status.danger { color: var(--danger); }
 
 @media (prefers-reduced-motion: no-preference) {

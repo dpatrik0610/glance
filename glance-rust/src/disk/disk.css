@@ -17,9 +17,9 @@
 .disk-drive { padding: 10px 12px; }
 .disk-drive[data-selected=true] { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
 .disk-drive header { justify-content: space-between; }
-.disk-drive h3 { margin: 0; font-size: 15px; }
+.disk-drive h3 { margin: 0; font-size: 16px; }
 .disk-drive h3 svg { color: var(--accent); }
-.disk-drive button { padding: 3px 6px; font-size: 12px; color: var(--muted); }
+.disk-drive button { padding: 3px 6px; font-size: 13px; color: var(--muted); }
 .disk-drive button svg { width: 14px; height: 14px; }
 .disk-drive .details, .clean-content strong { font-variant-numeric: tabular-nums; }
 
@@ -48,7 +48,7 @@
   max-width: 76%;
   text-align: center;
 }
-.disk-ring-copy strong { font: 650 var(--ring-type, 21px)/1.15 "Segoe UI Variable Display", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.disk-ring-copy strong { font: 650 var(--ring-type, 22px)/1.15 "Segoe UI Variable Display", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 .disk-ring[data-success=true] strong { color: var(--success); }
 .disk-ring-comet {
   pointer-events: none;
@@ -64,7 +64,7 @@
   border-radius: 50%;
   opacity: 0;
 }
-.clean-group > ul { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 5px 8px; }
+.clean-group > ul { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 5px 8px; }
 .clean-group .clean-item:first-child { border-top: 0; }
 .clean-row:hover, .clean-row:focus-within { background: var(--raised); border-radius: 8px; }
 .clean-summary-details { flex: 1; min-width: 100px; }
@@ -77,7 +77,7 @@
 .clean-actions { display: flex; gap: 6px; }
 .clean-actions .clean-primary { background: var(--accent); color: var(--on-accent); font-weight: 650; }
 .clean-actions .clean-primary:hover:enabled { background: color-mix(in srgb, var(--accent), var(--text) 15%); }
-.clean-group h2 { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.clean-group h2 { margin: 0 0 4px; font-size: 14px; color: var(--muted); }
 .clean-group > .details { margin-bottom: 4px; }
 .clean-item { border-top: 1px solid var(--border); }
 .clean-row {
@@ -130,8 +130,8 @@
 .clean-dialog .clean-actions { justify-content: flex-end; margin-top: 13px; }
 
 @media (max-width: 600px) {
-  .clean-summary .disk-ring { --ring-width: 113px; --ring-type: 17px; }
-  .clean-size { font-size: 12px; }
+  .clean-summary .disk-ring { --ring-width: 113px; --ring-type: 18px; }
+  .clean-size { font-size: 13px; }
 }
 
 @keyframes disk-orbit { to { rotate: 1turn; } }

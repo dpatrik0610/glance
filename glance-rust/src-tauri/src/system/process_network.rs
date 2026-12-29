@@ -1,4 +1,9 @@
-use std::{collections::HashMap, ffi::c_void, mem::offset_of};
+use std::{
+    collections::HashMap,
+    ffi::c_void,
+    mem::offset_of,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
+};
 
 use windows_sys::Win32::{
     Foundation::ERROR_INSUFFICIENT_BUFFER,
@@ -32,21 +37,18 @@ impl TableLayout {
         }
     }
 
-    fn count(
-        &self,
-        table: &[u32],
-        accept: impl Fn(u32) -> bool,
-        counts: &mut HashMap<usize, u32>,
-    ) -> Option<()> {
+    fn entries<'a>(&self, table: &'a [u32]) -> Option<impl Iterator<Item = (usize, &'a [u32])>> {
         let rows = *table.first()? as usize;
         let end = self.start.checked_add(rows.checked_mul(self.stride)?)?;
-        for row in table.get(self.start..end)?.chunks_exact(self.stride) {
-            let pid = row[self.pid] as usize;
-            if pid != 0 && accept(row[self.discriminator]) {
-                *counts.entry(pid).or_default() += 1;
-            }
-        }
-        Some(())
+        Some(
+            table
+                .get(self.start..end)?
+                .chunks_exact(self.stride)
+                .filter_map(|row| {
+                    let pid = row[self.pid] as usize;
+                    (pid != 0).then_some((pid, row))
+                }),
+        )
     }
 }
 
@@ -71,28 +73,119 @@ const UDP_V6: TableLayout = TableLayout::new::<MIB_UDP6ROW_OWNER_PID>(
     offset_of!(MIB_UDP6ROW_OWNER_PID, dwLocalPort),
 );
 
-pub(super) fn endpoints() -> Option<HashMap<usize, u32>> {
-    let mut buffer = vec![0_u32; 1024];
-    let mut counts = HashMap::new();
-    for (family, tcp, udp) in [(AF_INET, TCP_V4, UDP_V4), (AF_INET6, TCP_V6, UDP_V6)] {
-        let table = read_table(&mut buffer, |table, size| {
+fn established(buffer: &mut Vec<u32>, mut visit: impl FnMut(usize, u32, &[u32])) -> Option<()> {
+    for (family, tcp) in [(AF_INET, TCP_V4), (AF_INET6, TCP_V6)] {
+        let table = read_table(buffer, |table, size| {
             // SAFETY: read_table supplies a writable, aligned buffer and its size.
             unsafe {
                 GetExtendedTcpTable(table, size, 0, family, TCP_TABLE_OWNER_PID_CONNECTIONS, 0)
             }
         })?;
-        tcp.count(
-            table,
-            |state| state == MIB_TCP_STATE_ESTAB as u32,
-            &mut counts,
-        )?;
+        for (pid, row) in tcp.entries(table)? {
+            if row[tcp.discriminator] == MIB_TCP_STATE_ESTAB as u32 {
+                visit(pid, family, row);
+            }
+        }
+    }
+    Some(())
+}
+
+pub(super) fn endpoints() -> Option<HashMap<usize, u32>> {
+    let mut buffer = vec![0_u32; 1024];
+    let mut counts = HashMap::new();
+    established(&mut buffer, |pid, _, _| {
+        *counts.entry(pid).or_default() += 1
+    })?;
+    for (family, udp) in [(AF_INET, UDP_V4), (AF_INET6, UDP_V6)] {
         let table = read_table(&mut buffer, |table, size| {
             // SAFETY: read_table supplies a writable, aligned buffer and its size.
             unsafe { GetExtendedUdpTable(table, size, 0, family, UDP_TABLE_OWNER_PID, 0) }
         })?;
-        udp.count(table, |port| port & 0xFFFF != 0, &mut counts)?;
+        for (pid, row) in udp.entries(table)? {
+            if row[udp.discriminator] & 0xFFFF != 0 {
+                *counts.entry(pid).or_default() += 1;
+            }
+        }
     }
     Some(counts)
+}
+
+#[derive(serde::Serialize)]
+pub(crate) struct Connection {
+    pid: usize,
+    process: String,
+    remote: String,
+    port: u16,
+}
+
+fn remote(family: u32, row: &[u32]) -> Option<(String, u16)> {
+    let (address, port) = if family == AF_INET {
+        let addr = row[offset_of!(MIB_TCPROW_OWNER_PID, dwRemoteAddr) / WORD_BYTES];
+        (
+            IpAddr::V4(Ipv4Addr::from(addr.to_ne_bytes())),
+            row[offset_of!(MIB_TCPROW_OWNER_PID, dwRemotePort) / WORD_BYTES],
+        )
+    } else {
+        let index = offset_of!(MIB_TCP6ROW_OWNER_PID, ucRemoteAddr) / WORD_BYTES;
+        let mut addr = [0; 16];
+        for (bytes, word) in addr
+            .as_chunks_mut::<WORD_BYTES>()
+            .0
+            .iter_mut()
+            .zip(&row[index..])
+        {
+            *bytes = word.to_ne_bytes();
+        }
+        (
+            Ipv6Addr::from(addr).to_canonical(),
+            row[offset_of!(MIB_TCP6ROW_OWNER_PID, dwRemotePort) / WORD_BYTES],
+        )
+    };
+    let port = u16::from_be(port as u16);
+    if address.is_loopback() || port == 0 {
+        return None;
+    }
+    let remote = match address {
+        IpAddr::V4(ip) => ip.to_string(),
+        IpAddr::V6(ip) => format!("[{ip}]"),
+    };
+    Some((remote, port))
+}
+
+pub(super) fn connections() -> Option<Vec<Connection>> {
+    let mut connections = Vec::new();
+    let mut names = HashMap::new();
+    established(&mut vec![0; 1024], |pid, family, row| {
+        if let Some((remote, port)) = remote(family, row) {
+            names.entry(pid).or_insert_with(|| "?".to_owned());
+            connections.push(Connection {
+                pid,
+                process: String::new(),
+                remote,
+                port,
+            });
+        }
+    })?;
+    if connections.is_empty() {
+        return Some(connections);
+    }
+    super::processes::visit_processes(&mut Vec::new(), |_, pid, name| {
+        if let Some(value) = names.get_mut(&pid) {
+            name.clone_into(value);
+        }
+    });
+    for connection in &mut connections {
+        connection.process.clone_from(&names[&connection.pid]);
+    }
+    for name in names.values_mut() {
+        *name = name.to_lowercase();
+    }
+    connections.sort_unstable_by(|a, b| {
+        names[&a.pid]
+            .cmp(&names[&b.pid])
+            .then_with(|| a.remote.cmp(&b.remote))
+    });
+    Some(connections)
 }
 
 fn read_table(
@@ -136,15 +229,36 @@ mod tests {
         let (server, _) = listener.accept().unwrap();
         let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
         assert_eq!(endpoints().unwrap().get(&pid), Some(&(baseline + 3)));
+        let port = listener.local_addr().unwrap().port();
+        assert!(
+            !connections()
+                .unwrap()
+                .iter()
+                .any(|c| c.pid == pid && c.port == port && c.remote == "127.0.0.1")
+        );
         drop((listener, client, server, udp));
     }
 
     #[test]
+    fn decodes_remote_ports_and_filters_ipv4_mapped_loopback() {
+        let mut row = vec![0; TCP_V4.stride];
+        row[offset_of!(MIB_TCPROW_OWNER_PID, dwRemoteAddr) / WORD_BYTES] =
+            u32::from_ne_bytes([203, 0, 113, 42]);
+        row[offset_of!(MIB_TCPROW_OWNER_PID, dwRemotePort) / WORD_BYTES] = 443_u16.to_be().into();
+        assert_eq!(remote(AF_INET, &row), Some(("203.0.113.42".into(), 443)));
+
+        let mut row = vec![0; TCP_V6.stride];
+        let index = offset_of!(MIB_TCP6ROW_OWNER_PID, ucRemoteAddr) / WORD_BYTES;
+        row[index + 2] = u32::from_ne_bytes([0, 0, 255, 255]);
+        row[index + 3] = u32::from_ne_bytes([127, 0, 0, 1]);
+        row[offset_of!(MIB_TCP6ROW_OWNER_PID, dwRemotePort) / WORD_BYTES] = 80_u16.to_be().into();
+        assert_eq!(remote(AF_INET6, &row), None);
+        row[index + 3] = u32::from_ne_bytes([192, 0, 2, 1]);
+        assert_eq!(remote(AF_INET6, &row), Some(("192.0.2.1".into(), 80)));
+    }
+
+    #[test]
     fn table_count_rejects_truncated_headers() {
-        assert!(
-            TCP_V6
-                .count(&[2, 0], |_| true, &mut HashMap::new())
-                .is_none()
-        );
+        assert!(TCP_V6.entries(&[2, 0]).is_none());
     }
 }

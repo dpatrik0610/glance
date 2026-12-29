@@ -21,7 +21,7 @@ const mint: Theme = {
   name: "Mint",
   colors: {
     bg: "#0B2419",
-    surface: "#142D22",
+    surface: "#122219",
     raised: "#1C3629",
     border: "#345041",
     text: "#E6EFE9",

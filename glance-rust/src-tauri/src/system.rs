@@ -1,4 +1,5 @@
 mod devices;
+pub(crate) mod network;
 mod performance;
 mod process_network;
 mod processes;
@@ -41,13 +42,16 @@ pub(crate) struct Snapshot {
 pub(crate) async fn system_snapshot(
     reset: bool,
     include_endpoints: Option<bool>,
+    include_processes: Option<bool>,
 ) -> Result<Snapshot, String> {
     static SAMPLER: Mutex<Option<Sampler>> = Mutex::new(None);
     tauri::async_runtime::spawn_blocking(move || {
         let mut sampler = SAMPLER.lock().map_err(|_| "System sampler unavailable")?;
-        Ok(sampler
-            .get_or_insert_with(Sampler::default)
-            .sample(reset, include_endpoints.unwrap_or_default()))
+        Ok(sampler.get_or_insert_with(Sampler::default).sample(
+            reset,
+            include_endpoints.unwrap_or_default(),
+            include_processes.unwrap_or(true),
+        ))
     })
     .await
     .map_err(|_| "System sampler stopped".to_owned())?
@@ -69,7 +73,7 @@ pub(crate) async fn process_details(name: String) -> Result<Vec<ProcessDetail>, 
 struct Sampler {
     last_sample: Option<Instant>,
     cpu: Option<CpuTimes>,
-    processes: Processes,
+    processes: Option<Processes>,
     network: Network,
     query: Option<Query>,
     temperatures: TemperatureSampler,
@@ -77,7 +81,12 @@ struct Sampler {
 }
 
 impl Sampler {
-    fn sample(&mut self, reset: bool, include_endpoints: bool) -> Snapshot {
+    fn sample(
+        &mut self,
+        reset: bool,
+        include_endpoints: bool,
+        include_processes: bool,
+    ) -> Snapshot {
         let now = Instant::now();
         let previous = self.last_sample.replace(now);
         let interval = previous
@@ -117,9 +126,23 @@ impl Sampler {
             .query
             .as_mut()
             .map_or_else(Performance::default, |query| {
-                query.sample(interval.is_some())
+                query.sample(interval.is_some(), include_processes)
             });
-        let network_endpoints = include_endpoints.then(process_network::endpoints).flatten();
+        let processes = if include_processes {
+            let endpoints = include_endpoints.then(process_network::endpoints).flatten();
+            self.processes.get_or_insert_default().sample(
+                interval,
+                processors,
+                self.query
+                    .as_ref()
+                    .filter(|_| performance.gpu_percent.is_some())
+                    .map(|query| &query.gpu_processes),
+                endpoints.as_ref(),
+            )
+        } else {
+            self.processes = None;
+            None
+        };
         Snapshot {
             cpu_percent: cpu_percent(&mut self.cpu, uptime_ms),
             total_bytes: has_memory.then_some(memory.ullTotalPhys),
@@ -131,15 +154,7 @@ impl Sampler {
                 .volumes
                 .as_ref()
                 .and_then(|(_, volumes)| volumes.clone()),
-            processes: self.processes.sample(
-                interval,
-                processors,
-                self.query
-                    .as_ref()
-                    .filter(|_| performance.gpu_percent.is_some())
-                    .map(|query| &query.gpu_processes),
-                network_endpoints.as_ref(),
-            ),
+            processes,
             performance,
             temperatures: self.temperatures.sample(now),
         }
@@ -205,11 +220,21 @@ mod tests {
 
     #[test]
     fn windows_reports_physical_memory() {
-        let snapshot = Sampler::default().sample(true, false);
+        let snapshot = Sampler::default().sample(true, false, true);
         let total = snapshot.total_bytes.expect("missing physical memory");
         let available = snapshot.available_bytes.expect("missing available memory");
         assert!(total > 0 && available <= total);
         assert!(snapshot.processes.is_some_and(|groups| !groups.is_empty()));
+    }
+
+    #[test]
+    fn aggregate_sampling_drops_process_baselines_even_when_endpoints_requested() {
+        let mut sampler = Sampler::default();
+        sampler.sample(true, false, true);
+        let snapshot = sampler.sample(false, true, false);
+        assert!(snapshot.total_bytes.is_some());
+        assert!(snapshot.processes.is_none());
+        assert!(sampler.processes.is_none());
     }
 
     #[test]

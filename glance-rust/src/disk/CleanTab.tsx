@@ -1,3 +1,4 @@
+import { usePages } from "../layout/PageSettings";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { Icon } from "../Icon";
@@ -164,6 +165,7 @@ function CleanRow({ item, selected, disabled, result, onToggle, onReveal, onClea
 }
 
 export function CleanTab() {
+  const { setCleanBusy } = usePages();
   const [selection, setSelection] = useState(storedSelection);
   const [preview, setPreview] = useState<Preview>();
   const [result, setResult] = useState<Result | null>(null);
@@ -181,6 +183,7 @@ export function CleanTab() {
   async function measure() {
     if (operation.current) return;
     operation.current = true;
+    setCleanBusy(true);
     setBusy("measure");
     setResult(null);
     setRun(null);
@@ -193,6 +196,7 @@ export function CleanTab() {
       setError(String(reason));
     } finally {
       operation.current = false;
+      setCleanBusy(false);
       setBusy(null);
     }
   }
@@ -227,6 +231,7 @@ export function CleanTab() {
   async function clean() {
     if (!preview || !pending.length || operation.current) return;
     operation.current = true;
+    setCleanBusy(true);
     const ids = pending.map(item => item.id);
     setPending([]);
     setBusy("clean");
@@ -254,6 +259,7 @@ export function CleanTab() {
       setError(previous => previous || String(reason));
     } finally {
       operation.current = false;
+      setCleanBusy(false);
       setBusy(null);
     }
   }

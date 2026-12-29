@@ -1,6 +1,7 @@
 const paths = {
   monitor: "M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 18v3m-5 0h10M5 11h4l2-4 3 8 2-4h3",
   history: "M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2",
+  copy: "M8 8h12v13H8zM4 16V3h12",
   refresh: "M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5",
   startup: "M12 3v8m-5.8-5.5a8.5 8.5 0 1 0 11.6 0",
   settings: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",

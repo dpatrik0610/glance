@@ -1,9 +1,9 @@
 .startup { display: flex; flex-direction: column; height: 100%; gap: 8px; container-type: inline-size; }
 .startup-toolbar { justify-content: flex-start; margin: 0; gap: 8px 12px; }
-.startup-toolbar [aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
-.startup-toolbar label { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; }
+.startup-toolbar [aria-pressed=true] { background: var(--track); color: var(--accent); }
+.startup-toolbar label { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 14px; }
 .startup-toolbar input[type=search] { flex: 1; min-width: 130px; max-width: 290px; }
-.startup-toolbar .action { font-size: 13px; }
+.startup-toolbar .action { font-size: 14px; }
 .startup [role=alert] { overflow-wrap: anywhere; }
 .startup [role=switch] {
   appearance: none;
@@ -37,19 +37,19 @@
 .startup thead th:nth-child(2) { width: 26%; }
 .startup thead th:nth-child(3) { width: 64px; }
 .startup thead th:last-child { width: 160px; text-align: right; }
-.startup tbody tr:is(:hover, :focus-within) { background: var(--surface); }
+.startup tbody tr:is(:hover, :focus-within) { background: var(--card); }
 .startup-name { width: 100%; justify-content: flex-start; padding: 0; font-weight: 600; text-align: left; }
 .startup-name svg { width: 13px; height: 13px; color: var(--muted); }
 .startup-name .status { color: var(--success); }
-.startup-name small { font-size: 12px; font-weight: 400; flex: none; }
+.startup-name small { font-size: 13px; font-weight: 400; flex: none; }
 .startup table :is(span,code) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.startup table code { margin-top: 2px; color: var(--muted); font: 12px/1.45 Consolas, monospace; }
+.startup table code { margin-top: 2px; color: var(--muted); font: 13px/1.45 Consolas, monospace; }
 .startup th code { margin-left: 21px; }
 .startup [data-expanded=true] .startup-name { flex-wrap: wrap; }
 .startup [data-expanded=true] svg { transform: rotate(90deg); }
 .startup [data-expanded=true] :is(span,code) { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .startup-actions { display: flex; justify-content: flex-end; color: var(--muted); }
-.startup-actions button { padding: 4px 6px; font-size: 13px; }
+.startup-actions button { padding: 4px 6px; font-size: 14px; }
 @container (max-width: 600px) {
   .startup-toolbar input[type=search] { flex-basis: 65%; max-width: none; }
   .startup-name { flex-wrap: wrap; }

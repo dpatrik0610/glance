@@ -1,3 +1,5 @@
+pub(crate) mod shortcut;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{
@@ -6,7 +8,6 @@ use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
     ICoreWebView2_19,
@@ -38,22 +39,8 @@ pub(crate) fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         app.handle().exit(0);
         return Ok(());
     }
-    let shortcut_status = if has_flag("--no-hotkey") {
-        "Shortcut disabled"
-    } else if let Err(error) =
-        app.global_shortcut()
-            .on_shortcut("Super+Shift+G", |app, _, event| {
-                if event.state == ShortcutState::Pressed {
-                    activate(app, Trigger::Hotkey);
-                }
-            })
-    {
-        eprintln!("Win+Shift+G unavailable: {error}");
-        "Win+Shift+G unavailable"
-    } else {
-        "Win+Shift+G"
-    };
-    let tray_ready = match install_tray(app, shortcut_status) {
+    let shortcut_status = shortcut::setup(app, has_flag("--no-hotkey"));
+    let tray_ready = match install_tray(app, &shortcut_status) {
         Ok(()) => true,
         Err(error) => {
             eprintln!("Tray unavailable, closing the window will exit Glance: {error}");
@@ -170,6 +157,7 @@ fn install_tray(app: &App, shortcut_status: &str) -> Result<(), Box<dyn std::err
             }
         })
         .build(app)?;
+    app.manage(open);
     Ok(())
 }
 

@@ -4,6 +4,8 @@ mod processes;
 mod services;
 mod tasks;
 
+pub(crate) use apps::approved;
+
 use std::{
     collections::HashMap,
     hash::{DefaultHasher, Hash, Hasher},

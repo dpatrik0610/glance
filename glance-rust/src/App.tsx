@@ -1,12 +1,14 @@
 import { Activity, lazy, Suspense, useEffect, useState } from "react";
 import { Loader } from "./components/Loader";
+import { PageSettingsContext, usePageSettings } from "./layout/PageSettings";
 import { Page } from "./layout/Page";
 import { QuickNavigation } from "./layout/QuickNavigation";
 import { ShellNavigation } from "./layout/ShellNavigation";
 import { Sidebar } from "./layout/Sidebar";
 import type { MonitorPage, PageId } from "./layout/pages";
+import { useExplorer } from "./terminal/useExplorer";
 import { System } from "./system/System";
-import { Appearance } from "./themes/Appearance";
+import { SettingsPage } from "./settings/SettingsPage";
 import { useThemes } from "./themes/useThemes";
 import "./App.css";
 
@@ -25,12 +27,13 @@ function readSidebarPreference() {
 
 export default function App() {
   const themes = useThemes();
-  const [page, setPage] = useState<PageId>("system");
-  const [monitorPage, setMonitorPage] = useState<MonitorPage>("system");
-  const [settingsVisited, setSettingsVisited] = useState(false);
-  const [cliVisited, setCliVisited] = useState(false);
-  const [analysisVisited, setAnalysisVisited] = useState(false);
-  const [startupVisited, setStartupVisited] = useState(false);
+  const settings = usePageSettings();
+  const [page, setPage] = useState<PageId>(settings.home);
+  const [monitorPage, setMonitorPage] = useState<MonitorPage>(page === "disk" || page === "network" ? page : "system");
+  const [settingsVisited, setSettingsVisited] = useState(page === "settings");
+  const [cliVisited, setCliVisited] = useState(page === "cli");
+  const [analysisVisited, setAnalysisVisited] = useState(page === "analysis");
+  const [startupVisited, setStartupVisited] = useState(page === "startup");
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
   const showSettings = page === "settings";
@@ -65,39 +68,46 @@ export default function App() {
     else setMonitorPage(next);
   }
 
+  const explorer = useExplorer(settings.enabled("cli"), () => {
+    setNavigationOpen(false);
+    select("cli");
+  });
+
   const navigation = {
     collapsed: sidebarCollapsed,
     toggleSidebar: () => setSidebarCollapsed(value => !value),
     openNavigation: () => setNavigationOpen(true),
   };
   return (
-    <ShellNavigation value={navigation}>
-      <div className="shell">
-        <Sidebar page={page} onSelect={select} collapsed={sidebarCollapsed} />
-        <Activity mode={page === monitorPage || page === "analysis" ? "visible" : "hidden"}>
-          <System page={monitorPage} visible={page === monitorPage} />
-        </Activity>
-        {analysisVisited && (
-          <Activity mode={page === "analysis" ? "visible" : "hidden"}>
-            <Suspense fallback={<PageLoader title="Analysis" />}><AnalysisPage /></Suspense>
+    <PageSettingsContext value={settings}>
+      <ShellNavigation value={navigation}>
+        <div className="shell" data-theme={themes.active.name}>
+          <Sidebar page={page} onSelect={select} collapsed={sidebarCollapsed} />
+          <Activity mode={page === monitorPage || page === "analysis" ? "visible" : "hidden"}>
+            <System page={monitorPage} visible={page === monitorPage} />
           </Activity>
-        )}
-        {startupVisited && (
-          <Activity mode={page === "startup" ? "visible" : "hidden"}>
-            <Suspense fallback={<PageLoader title="Startup" />}><StartupPage /></Suspense>
-          </Activity>
-        )}
-        {settingsVisited && (
-          <Activity mode={showSettings ? "visible" : "hidden"}><Appearance {...themes} /></Activity>
-        )}
-        {navigationOpen && <QuickNavigation onSelect={select} onDismiss={() => setNavigationOpen(false)} />}
-        {cliVisited && (
-          <Suspense fallback={<PageLoader title="CLI" hidden={page !== "cli"} />}>
-            <CliPage visible={page === "cli"} theme={themes.active.colors} />
-          </Suspense>
-        )}
-      </div>
-    </ShellNavigation>
+          {analysisVisited && settings.enabled("analysis") && (
+            <Activity mode={page === "analysis" ? "visible" : "hidden"}>
+              <Suspense fallback={<PageLoader title="Analysis" />}><AnalysisPage /></Suspense>
+            </Activity>
+          )}
+          {startupVisited && settings.enabled("startup") && (
+            <Activity mode={page === "startup" ? "visible" : "hidden"}>
+              <Suspense fallback={<PageLoader title="Startup" />}><StartupPage /></Suspense>
+            </Activity>
+          )}
+          {settingsVisited && (
+            <Activity mode={showSettings ? "visible" : "hidden"}><SettingsPage {...themes} /></Activity>
+          )}
+          {navigationOpen && <QuickNavigation onSelect={select} onDismiss={() => setNavigationOpen(false)} />}
+          {cliVisited && settings.enabled("cli") && (
+            <Suspense fallback={<PageLoader title="CLI" hidden={page !== "cli"} />}>
+              <CliPage explorer={explorer} visible={page === "cli"} theme={themes.active.colors} />
+            </Suspense>
+          )}
+        </div>
+      </ShellNavigation>
+    </PageSettingsContext>
   );
 }
 

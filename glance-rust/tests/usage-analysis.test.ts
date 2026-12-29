@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { collectUsage, minute, ranges, type AnalysisSample } from "../src/analysis/usageAnalysis";
+import { sampleAtPosition, usagePath } from "../src/system/usageHistory";
+import { collectUsage, historySamples, minute, ranges, type AnalysisSample } from "../src/analysis/usageAnalysis";
 
 const now = Date.UTC(2026, 11, 28, 12, 0, 30);
 const top = { cpu: [{ name: "Build", count: 1, value: 30 }], gpu: [], memory: [], disk: [] };
@@ -32,4 +33,25 @@ test("strain counts each observed minute once and ranks recorded process groups"
   expect(result.culprit).toBe("Build");
   expect(result.top.cpu).toEqual([{ name: "Build", average: 15, peak: 30, active: 1 }]);
   expect(result.buckets[0].cpu).toBe(47.5);
+});
+
+test("history keeps old minutes, missing intervals and recorded zeroes distinct across ranges", () => {
+  for (const range of ranges) {
+    const usage = collectUsage(range, now);
+    usage.add(sample(usage.from));
+    usage.add(sample(usage.from + 2 * range.bucket * minute, {
+      cpuTemperature: 65, download: 0, upload: 25, memoryBytes: 400, disk: 10,
+    }));
+    const result = usage.finish();
+    const points = historySamples(result);
+    expect(points.length).toBe(range.hours * 60 / range.bucket);
+    expect(points[0].download).toBeNull();
+    expect(points[0].top?.cpu[0].name).toBe("Build");
+    expect(points[1].top).toBeNull();
+    expect(points[2].download).toBe(0);
+    expect(points[2].cpuTemperature).toBe(65);
+    expect(sampleAtPosition(points, 0, result.step)).toBe(points[0]);
+    expect(sampleAtPosition(points, 1, result.step)).toBe(points.at(-1));
+    expect(usagePath(points, "cpu", 100, result.step * (points.length - 1)).match(/[ML]/g)).toEqual(["M", "M"]);
+  }
 });

@@ -48,10 +48,11 @@ async function write(sample: AnalysisSample) {
 export function captureUsage(snapshot: Snapshot, now: number) {
   const at = Math.floor(now / minute) * minute;
   if (at === capturedAt) return;
-  const { cpu, gpu, memory, top } = usageSample(snapshot, at, false);
-  if (cpu === null && gpu === null && memory === null && top === null) return;
+  const sample = usageSample(snapshot, at, false);
+  if (!sample.top && [sample.cpu, sample.gpu, sample.memory, sample.disk, sample.download, sample.upload,
+    sample.cpuTemperature, sample.gpuTemperature].every(value => value === null)) return;
   capturedAt = at;
-  void write({ at, cpu, gpu, memory, top }).then(
+  void write(sample).then(
     () => publishResult(false),
     () => publishResult(true),
   );

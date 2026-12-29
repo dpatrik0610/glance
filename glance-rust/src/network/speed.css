@@ -1,0 +1,104 @@
+.speed-test { container-type: inline-size; }
+.speed-test > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+.speed-test > header span { text-overflow: ellipsis; overflow: hidden; font-size: 13px; }
+.speed-gauge {
+  flex: 1;
+  container-type: size;
+  position: relative;
+  min-height: 165px;
+  margin-block: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.speed-gauge svg { position: absolute; width: 100%; height: 100%; font-size: 9px; }
+.speed-gauge text { text-anchor: middle; dominant-baseline: central; }
+.speed-readout { font-weight: 600; }
+.speed-arc, .speed-comet {
+  stroke: var(--tint);
+  stroke-width: 8.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tint) 62%, transparent));
+}
+.speed-gauge button {
+  --radius: min(40cqw, 45.4545cqh);
+  width: calc(.8 * var(--radius));
+  aspect-ratio: 1;
+  padding: 0;
+  position: absolute;
+  top: calc(50% + .15 * var(--radius));
+  left: 50%;
+  translate: -50% -50%;
+  border: 1.6px solid var(--accent);
+  border-radius: 50%;
+  background: radial-gradient(at 50% 25%, color-mix(in srgb, var(--accent) 32%, transparent), color-mix(in srgb, var(--accent) 12%, transparent));
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 600;
+  font-size: max(12px, .13 * var(--radius));
+  text-transform: uppercase;
+}
+.speed-gauge button:hover:enabled { background: color-mix(in srgb, var(--accent) 32%, transparent); scale: 1.04; }
+.speed-gauge button:active:enabled { scale: .96; }
+.speed-gauge button:focus-visible { outline-offset: 9px; }
+.speed-gauge button::before, .speed-gauge button::after, .speed-gauge button i {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  border-radius: 50%;
+  inset: -2px;
+  border: 1px solid var(--accent);
+  opacity: 0;
+}
+.speed-gauge button i { inset: -8%; opacity: .4; border-style: dashed; }
+.speed-gauge:is([data-stage=ping], [data-stage=down], [data-stage=up]) button {
+  opacity: 0;
+  pointer-events: none;
+  scale: .8;
+}
+.speed-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  color: var(--muted);
+  font-size: clamp(11px, 3.95cqw, 13px);
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+}
+.speed-results > div { display: grid; grid-template-rows: auto auto 22px; align-items: center; }
+.speed-results strong { font-size: clamp(15px, 6.3cqw, 21px); font-weight: 600; color: var(--text); }
+.speed-test .network-spark { height: 22px; }
+@media (prefers-reduced-motion: no-preference) {
+  .speed-gauge button { transition: scale .2s, opacity .3s; }
+  .speed-gauge button:enabled::before, .speed-gauge button:enabled::after { animation: speed-sonar 2.6s linear infinite; }
+  .speed-gauge button:enabled::after { animation-delay: -1.3s; }
+  .speed-gauge button:enabled i { animation: speed-rotate 20s linear infinite; }
+  .speed-needle { transition: transform .33s ease-out; }
+  .speed-arc { transition: stroke-dasharray .33s ease-out; }
+  .speed-gauge[data-stage=ping] .speed-needle { animation: speed-sweep 1.3s ease-out; }
+  .speed-gauge[data-stage=ping] .speed-arc { animation: speed-fill 1.3s ease-out; }
+  .speed-comet { animation: speed-comet 1.7s linear infinite; }
+  .speed-bit { animation: speed-stream linear infinite; }
+  .speed-gauge[data-stage=down] .speed-bit { animation-direction: reverse; }
+  .speed-progress { transform-origin: -12px 0; animation: speed-progress 7s linear; }
+  .speed-gauge[data-stage=ping] .speed-progress { animation-duration: 1.7s; }
+  .speed-readout { animation: speed-readout .25s ease-out; }
+}
+@keyframes speed-sonar {
+  from { opacity: .45; }
+  50% { opacity: .11; }
+  to { scale: 1.55; opacity: 0; }
+}
+@keyframes speed-rotate { to { rotate: 360deg; } }
+@keyframes speed-sweep { 50% { transform: rotate(405deg); } }
+@keyframes speed-fill { 50% { stroke-dasharray: 100 100; } }
+@keyframes speed-comet { from { stroke-dashoffset: 15; } to { stroke-dashoffset: -119; } }
+@keyframes speed-stream {
+  from { opacity: 0; }
+  50% { opacity: .85; }
+  to { transform: translateX(20px); opacity: 0; }
+}
+@keyframes speed-progress { from { transform: scaleX(0); } }
+@keyframes speed-readout { from { opacity: 0; } }

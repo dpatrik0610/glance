@@ -39,8 +39,40 @@ pub(crate) struct Sessions(Mutex<Registry>);
 
 #[derive(Default)]
 struct Registry {
+    pending: Vec<String>,
     next_id: u32,
     live: HashMap<u32, Session>,
+}
+
+impl Sessions {
+    pub(crate) fn queue_cli(&self, args: impl IntoIterator<Item = String>) -> bool {
+        let mut args = args.into_iter();
+        if !args.any(|arg| arg == "--cli") {
+            return false;
+        }
+        let Some(mut directory) = args.next() else {
+            return false;
+        };
+        // A quoted drive root can arrive as C:" after Windows argument parsing.
+        if directory.ends_with(":\"") {
+            directory.pop();
+            directory.push('\\');
+        }
+        if !Path::new(&directory).is_absolute() || directory.contains('\0') {
+            return false;
+        }
+        let mut registry = lock(&self.0);
+        if registry.pending.len() >= TAB_LIMIT {
+            return false;
+        }
+        registry.pending.push(directory);
+        true
+    }
+}
+
+#[tauri::command]
+pub(crate) fn terminal_requests(sessions: State<'_, Sessions>) -> Vec<String> {
+    std::mem::take(&mut lock(&sessions.0).pending)
 }
 
 struct Session {
@@ -265,6 +297,20 @@ pub(crate) fn terminal_close(sessions: State<'_, Sessions>, id: u32) -> Result<(
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn explorer_requests_keep_absolute_folders_in_order() {
+        let sessions = Sessions::default();
+        for path in [r"C:\Folder with spaces", "D:\""] {
+            assert!(sessions.queue_cli(["--cli".into(), path.into()]));
+        }
+        assert!(!sessions.queue_cli(["--cli".into(), ".".into()]));
+        assert!(!sessions.queue_cli(["--tray".into()]));
+        assert_eq!(
+            lock(&sessions.0).pending,
+            [r"C:\Folder with spaces", "D:\\"]
+        );
+    }
 
     #[test]
     fn starting_folder_requires_an_existing_absolute_directory() {

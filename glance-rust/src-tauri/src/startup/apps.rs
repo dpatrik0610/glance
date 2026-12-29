@@ -35,7 +35,7 @@ fn hive(machine: bool) -> RegKey {
     })
 }
 
-fn approved(bytes: &[u8]) -> bool {
+pub(crate) fn approved(bytes: &[u8]) -> bool {
     bytes.first().is_none_or(|flag| flag & 1 == 0)
 }
 

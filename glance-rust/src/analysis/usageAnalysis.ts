@@ -13,7 +13,9 @@ export const loadMetrics = ["cpu", "gpu", "memory"] as const;
 export const resourceLabels = { cpu: "CPU", gpu: "GPU", memory: "Memory", disk: "Process I/O" };
 
 export type AnalysisRange = typeof ranges[number];
-export type AnalysisSample = Pick<HistorySample, "at" | "cpu" | "gpu" | "memory" | "top">;
+const extraMetrics = ["cpuTemperature", "gpuTemperature", "memoryBytes", "disk", "download", "upload"] as const;
+type ExtraMetric = typeof extraMetrics[number];
+export type AnalysisSample = Partial<Pick<HistorySample, ExtraMetric>> & Pick<HistorySample, "at" | "cpu" | "gpu" | "memory" | "top">;
 type LoadMetric = typeof loadMetrics[number];
 type Consumer = { name: string; sum: number; peak: number; active: number };
 type Reading = { sum: number; count: number; peak: number };
@@ -52,7 +54,11 @@ export function collectUsage(range: AnalysisRange, now: number) {
   const all = consumers();
   const culprits = new Map<string, number>();
   const buckets = Array.from({ length: (to - from) / step }, () => ({
-    load: readings(), top: consumers(), processSamples: 0,
+    load: {
+      ...readings(), cpuTemperature: emptyReading(), gpuTemperature: emptyReading(),
+      memoryBytes: emptyReading(), disk: emptyReading(), download: emptyReading(), upload: emptyReading(),
+    },
+    top: consumers(), processSamples: 0,
   }));
   let samples = 0;
   let strainSamples = 0;
@@ -81,6 +87,10 @@ export function collectUsage(range: AnalysisRange, now: number) {
       record(total[metric], value);
       record(bucket.load[metric], value);
     }
+    for (const metric of extraMetrics) {
+      const value = sample[metric];
+      if (value != null) record(bucket.load[metric], value);
+    }
     if (!sample.top) return;
     processSamples++;
     bucket.processSamples++;
@@ -99,7 +109,7 @@ export function collectUsage(range: AnalysisRange, now: number) {
     function ranked(top: typeof all, count: number) {
       return { cpu: rank(top.cpu, count), gpu: rank(top.gpu, count), memory: rank(top.memory, count), disk: rank(top.disk, count) };
     }
-    function average(load: typeof total, metric: LoadMetric) {
+    function average(load: typeof buckets[number]["load"], metric: LoadMetric | ExtraMetric) {
       return summarize(load[metric])?.average ?? null;
     }
     return {
@@ -110,7 +120,10 @@ export function collectUsage(range: AnalysisRange, now: number) {
       buckets: buckets.map(({ load, top, processSamples }, index) => ({
         at: from + index * step,
         cpu: average(load, "cpu"), gpu: average(load, "gpu"), memory: average(load, "memory"),
-        top: ranked(top, processSamples),
+        cpuTemperature: average(load, "cpuTemperature"), gpuTemperature: average(load, "gpuTemperature"),
+        memoryBytes: average(load, "memoryBytes"), disk: average(load, "disk"),
+        download: average(load, "download"), upload: average(load, "upload"),
+        processSamples, top: ranked(top, processSamples),
       })),
     };
   }
@@ -118,3 +131,15 @@ export function collectUsage(range: AnalysisRange, now: number) {
 }
 
 export type UsageAnalysis = ReturnType<ReturnType<typeof collectUsage>["finish"]>;
+
+export function historySamples(usage: UsageAnalysis): HistorySample[] {
+  return usage.buckets.map(({ top, processSamples, ...metrics }) => {
+    function apps(resource: Resource) {
+      return top[resource].map(row => ({ name: row.name, value: row.average }));
+    }
+    return {
+      ...metrics, startsSegment: false,
+      top: processSamples ? { cpu: apps("cpu"), gpu: apps("gpu"), memory: apps("memory"), disk: apps("disk") } : null,
+    };
+  });
+}

@@ -23,6 +23,8 @@ pub(super) struct Network {
 pub(super) struct Adapter {
     id: u32,
     name: String,
+    received_bytes: u64,
+    sent_bytes: u64,
     received_bytes_per_second: Option<f64>,
     sent_bytes_per_second: Option<f64>,
 }
@@ -77,6 +79,8 @@ impl Network {
             adapters.push(Adapter {
                 id: row.InterfaceIndex,
                 name: String::from_utf16_lossy(&row.Alias[..name_len]),
+                received_bytes: row.InOctets,
+                sent_bytes: row.OutOctets,
                 received_bytes_per_second: prior
                     .and_then(|&(before, _)| rate(row.InOctets, before)),
                 sent_bytes_per_second: prior.and_then(|&(_, before)| rate(row.OutOctets, before)),

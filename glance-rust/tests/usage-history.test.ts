@@ -17,6 +17,20 @@ test("history retains one minute and calculates memory usage", () => {
     disk: null, download: null, upload: null, cpuTemperature: null, gpuTemperature: null, top: null }]);
 });
 
+test("slow refresh keeps connected samples inspectable and fast refresh still retains a minute", () => {
+  const first = recordUsage([], reading, 0, true, 5000);
+  const slow = recordUsage(first, reading, 5100, false, 5000);
+  expect(slow[1].startsSegment).toBe(false);
+  expect(sampleAtPosition(slow, chartX(3000, 5100) / 120)).toBe(slow[1]);
+  expect(sampleAtPosition(slow, 1)).toBe(slow[1]);
+
+  let fast = recordUsage([], reading, 0, true, 250);
+  for (let at = 250; at <= 60_250; at += 250) fast = recordUsage(fast, reading, at, false, 250);
+  expect(fast).toHaveLength(241);
+  expect(fast[0].at).toBe(250);
+  expect(recordUsage(fast, reading, 62_000, false, 250).at(-1)?.startsSegment).toBe(true);
+});
+
 test("hover reads the captured process groups and leaves unobserved gaps empty", () => {
   const processes = Array.from({ length: 8 }, (_, index) => ({
     name: `app-${index}`, count: 2, cpuPercent: index, gpuPercent: 8 - index,
