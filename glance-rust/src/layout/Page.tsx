@@ -85,7 +85,7 @@ export function PageTabs<Id extends string>({ label, tabs, selected, onSelect, o
       event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
     }}>
       {tabs.map(({ id, label, icon, title, color }) => {
-        const tab = <button type="button" key={id} role="tab" id={id + "-tab"} title={title} aria-controls={id + "-panel"}
+        const tab = <button type="button" key={id} role="tab" id={id + "-tab"} title={title ?? label} aria-label={label} aria-controls={id + "-panel"}
           aria-selected={selected === id}
           aria-keyshortcuts={[onClose && "Delete", onEdit && "F2"].filter(Boolean).join(" ") || undefined}
           onKeyDown={onEdit && (event => {

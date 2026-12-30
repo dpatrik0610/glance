@@ -14,12 +14,14 @@ document.addEventListener("drop", event => {
 const label = isTauri() ? getCurrentWindow().label : "main";
 const TimerAlerts = React.lazy(() => import("./timer/TimerAlerts"));
 const Island = React.lazy(() => import("./island/Island"));
+const Capture = React.lazy(() => import("./notes/Capture"));
 const Sticky = React.lazy(() => import("./notes/Sticky"));
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {label === "island" || label === "lyrics" ? <React.Suspense><Island detached={label === "lyrics"} /></React.Suspense> :
       label.startsWith("timer-alert-") ? <React.Suspense><TimerAlerts /></React.Suspense> :
+      label === "capture" ? <React.Suspense><Capture /></React.Suspense> :
       label.startsWith("sticky-") ? <React.Suspense><Sticky /></React.Suspense> : (
       <GeneralProvider><WatchProvider><App /></WatchProvider></GeneralProvider>
     )}

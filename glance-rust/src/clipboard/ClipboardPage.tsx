@@ -1,3 +1,4 @@
+import { RecordingControls, useRecording } from "./RecordingControls";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -55,7 +56,8 @@ function Preview({ clip, close }: { clip: Clip; close: () => void }) {
 }
 
 export default function ClipboardPage() {
-  const [mode, setMode] = useState<number>();
+  const recording = useRecording();
+  const { mode } = recording;
   const [clips, setClips] = useState<Clip[]>([]);
   const [query, setQuery] = useState("");
   const [revision, setRevision] = useState(0);
@@ -66,7 +68,6 @@ export default function ClipboardPage() {
   const target = menu.target;
 
   useEffect(() => {
-    invoke<number>("clipboard_mode").then(setMode, () => setError("Couldn’t load recording settings."));
     const refresh = () => setRevision(n => n + 1);
     const listener = listen("clipboard-changed", refresh, { target: "main" });
     listener.then(refresh, () => setError("Live clipboard updates unavailable."));
@@ -88,12 +89,6 @@ export default function ClipboardPage() {
     return () => { active = false; clearTimeout(timer); };
   }, [query, revision]);
 
-  async function change(next: number) {
-    setError("");
-    try { setMode(await invoke<number>("clipboard_mode", { mode: next })); }
-    catch { setError("Couldn’t change clipboard recording. Try again."); }
-  }
-
   async function remove(id?: number) {
     setError("");
     try { await invoke("clipboard_remove", { id, all: id === undefined }); }
@@ -104,10 +99,7 @@ export default function ClipboardPage() {
     <section className="clip-page page-settings">
       <header>
         <h2>History</h2>
-        <label><input type="checkbox" role="switch" checked={!!mode} disabled={mode === undefined}
-          onChange={event => change(event.target.checked ? 1 : 0)} />Record</label>
-        <label><input type="checkbox" role="switch" checked={mode === 2} disabled={!mode}
-          onChange={event => change(event.target.checked ? 2 : 1)} />Images</label>
+        <RecordingControls recording={recording} />
       </header>
       <p className="details">Records copies from all apps, even in the tray. Up to 100 items stay in memory until Glance exits.</p>
       <div className="clip-tools">

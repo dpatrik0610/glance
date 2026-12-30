@@ -92,6 +92,7 @@ pub(super) fn setup(app: &App, disabled: bool) -> String {
     } else {
         status.shortcut.clone()
     };
+    app.manage(Mutex::new(None::<Shortcut>));
     app.manage(Mutex::new(status));
     label
 }
@@ -120,6 +121,9 @@ pub(crate) fn shortcut_set(
         return Ok(status.clone());
     }
 
+    if manager.is_registered(next) {
+        return Err("That shortcut is already in use by Glance.".into());
+    }
     // Reserve the new combination before releasing the working one.
     register(&app, next)?;
     if let Err(error) = save(shortcut) {
@@ -139,6 +143,65 @@ pub(crate) fn shortcut_set(
         eprintln!("Could not update the tray shortcut: {error}");
     }
     Ok(status.clone())
+}
+
+#[tauri::command]
+pub(crate) fn capture_shortcut(
+    window: tauri::Window,
+    state: State<'_, Mutex<Option<Shortcut>>>,
+    shortcut: String,
+) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Main window required".into());
+    }
+    let app = window.app_handle();
+    let mut current = state.try_lock().map_err(|_| "Shortcut is busy.")?;
+    let manager = app.global_shortcut();
+    let next = if shortcut.is_empty() {
+        None
+    } else {
+        Some(parse(&shortcut)?)
+    };
+    if *current == next {
+        return Ok(());
+    }
+    if let Some(key) = next {
+        let status = app.state::<Mutex<Status>>();
+        let status = status.try_lock().map_err(|_| "Shortcut is busy.")?;
+        if parse(&status.shortcut).ok() == Some(key) {
+            return Err("Choose a different shortcut from Show / hide.".into());
+        }
+        if status.disabled {
+            return Err("Shortcut disabled by --no-hotkey.".into());
+        }
+        if manager.is_registered(key) {
+            return Err("That shortcut is already in use by Glance.".into());
+        }
+        manager
+            .on_shortcut(key, |app, _, event| {
+                if event.state == ShortcutState::Pressed {
+                    let app = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Err(error) = crate::notes::open_capture(&app) {
+                            eprintln!("Could not open Quick Capture: {error}");
+                        }
+                    });
+                }
+            })
+            .map_err(|_| "Shortcut unavailable. Another app may be using it.")?;
+    }
+    if let Some(old) = *current
+        && manager.unregister(old).is_err()
+    {
+        if let Some(key) = next {
+            manager
+                .unregister(key)
+                .map_err(|_| "Restart Glance to release the extra shortcut.")?;
+        }
+        return Err("Could not release the previous shortcut.".into());
+    }
+    *current = next;
+    Ok(())
 }
 
 #[cfg(test)]

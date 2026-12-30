@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { Icon } from "../Icon";
 import { features, pageAccess, pages, parent, parsePreferences, type FeatureId, type Preferences } from "./pages";
 
@@ -13,16 +13,36 @@ function load() {
   }
 }
 
+export function loadPageAccess() {
+  return pageAccess(load());
+}
+
 export function usePageSettings() {
   const [preferences, setPreferences] = useState(load);
   const [error, setError] = useState(false);
   const [cacheError, setCacheError] = useState(false);
+  const [captureError, setCaptureError] = useState("");
   const [clipboardError, setClipboardError] = useState(false);
   const [cliOpen, setCliOpen] = useState(false);
   const [cleanBusy, setCleanBusy] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
 
-  async function save(next: Preferences) {
+  useEffect(() => {
+    if (!isTauri()) return;
+    void invoke("capture_shortcut", { shortcut: preferences.off.includes("notes") ? "" : preferences.capture ?? "" })
+      .catch(error => setCaptureError(String(error)));
+  }, []);
+
+  async function save(next: Preferences, applyCapture = false) {
+    if (isTauri() && (applyCapture || next.off.includes("notes") !== preferences.off.includes("notes"))) {
+      try {
+        await invoke("capture_shortcut", { shortcut: next.off.includes("notes") ? "" : next.capture ?? "" });
+        setCaptureError("");
+      } catch (error) {
+        setCaptureError(String(error));
+        if (applyCapture || next.off.includes("notes")) return;
+      }
+    }
     if (isTauri() && !preferences.off.includes("clipboard") && next.off.includes("clipboard")) {
       try {
         await invoke("clipboard_mode", { mode: 0 });
@@ -44,7 +64,7 @@ export function usePageSettings() {
     }
   }
 
-  return { ...pageAccess(preferences), preferences, save, error, cacheError, clipboardError,
+  return { ...pageAccess(preferences), preferences, save, error, captureError, cacheError, clipboardError,
     cliOpen, setCliOpen, cleanBusy, setCleanBusy, scanBusy, setScanBusy };
 }
 
@@ -61,7 +81,7 @@ function toggle<T>(values: T[], id: T) {
 }
 
 export function PageSettings() {
-  const { preferences, save, enabled, available, cacheError, clipboardError, cliOpen, cleanBusy, scanBusy, error } = usePages();
+  const { preferences, save, enabled, available, captureError, cacheError, clipboardError, cliOpen, cleanBusy, scanBusy, error } = usePages();
   const { off, hidden } = preferences;
   const locks: Partial<Record<FeatureId, string>> = {};
   if (cliOpen) locks.cli = "Close terminal tabs before turning off CLI.";
@@ -71,8 +91,17 @@ export function PageSettings() {
   return (
     <section id="settings-pages" className="page-settings" tabIndex={-1}>
       <h2>Pages</h2>
+      <label className="general-row">Startup page
+        <select value={preferences.startup ?? ""} onChange={event => save({ ...preferences,
+          startup: pages.find(page => page.id === event.target.value)?.id })}>
+          <option value="">Automatic</option>
+          {pages.map(page => <option key={page.id} value={page.id}
+            disabled={!available(page) || hidden.includes(page.id)}>{page.label}</option>)}
+        </select>
+      </label>
+      {captureError && <p role="alert" className="danger">Quick capture · {captureError}</p>}
       {clipboardError && <p role="alert" className="danger">Couldn’t stop clipboard recording. Try again.</p>}
-      <p className="details">Turn off features you don’t use. Hidden pages still open with Ctrl+K.</p>
+      <p className="details">Turn off features you don’t use. Hidden pages still open with Ctrl+K. If your startup page is unavailable, Glance opens the first available page.</p>
       {cacheError && <p role="alert" className="danger">The scan cache could not be released. Restart Glance to clear it.</p>}
       {error && <p role="alert" className="danger">Changes apply only to this window. Settings could not be saved.</p>}
       <div className="feature-row details"><span>Feature</span><span>Sidebar</span><span>Enabled</span></div>

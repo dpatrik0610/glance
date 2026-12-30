@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openDB, type DBSchema } from "idb";
 import { useEffect, useRef, useState } from "react";
-import { importNote, type Change, type Note } from "./model";
+import { newNote, importNote, type Change, type Note } from "./model";
 
 interface NotesDB extends DBSchema {
   notes: { key: string; value: Note };
@@ -27,6 +27,12 @@ async function initialize() {
     await Promise.all([tx.done, ...notes.map(note => tx.objectStore("notes").add(note)),
       tx.objectStore("meta").put(true, "imported")]);
   } else await tx.done;
+}
+
+export async function captureNote(text: string) {
+  const note = { ...newNote("Text"), Text: text };
+  await (await db).add("notes", note);
+  changes.postMessage(note.Id);
 }
 
 let ready: Promise<void> | undefined;

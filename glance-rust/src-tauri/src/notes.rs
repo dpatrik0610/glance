@@ -4,6 +4,24 @@ use std::{fs, io, path::Path};
 use tauri::window::{Effect, EffectsBuilder};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
+pub(crate) fn open_capture(app: &AppHandle) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window("capture") {
+        return window.set_focus();
+    }
+    WebviewWindowBuilder::new(app, "capture", WebviewUrl::App("index.html".into()))
+        .title("Glance Quick Capture")
+        .inner_size(540., 110.)
+        .center()
+        .decorations(false)
+        .transparent(true)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(true)
+        .build()?;
+    Ok(())
+}
+
 fn read_optional(path: &Path) -> io::Result<Option<String>> {
     match fs::read_to_string(path) {
         Ok(text) => Ok(Some(text.trim_start_matches('\u{feff}').to_owned())),

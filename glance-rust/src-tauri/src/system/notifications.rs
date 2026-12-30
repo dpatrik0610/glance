@@ -8,6 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{App, AppHandle, Manager, WebviewWindow};
+use windows::Foundation::Uri;
+use windows::Media::Playback::{MediaPlayer, MediaPlayerAudioCategory};
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODEFAULT};
 use windows::core::HSTRING;
 use winreg::{RegKey, enums::HKEY_CURRENT_USER};
@@ -29,7 +31,10 @@ enum Tone {
 }
 
 impl Tone {
-    fn play(self) {
+    fn play(self, app: &AppHandle, volume: u8) {
+        if volume == 0 {
+            return;
+        }
         let file = match self {
             Self::Default => None,
             Self::Chimes => Some("chimes.wav"),
@@ -40,8 +45,28 @@ impl Tone {
             Self::Nudge => Some("Windows Message Nudge.wav"),
             Self::Balloon => Some("Windows Balloon.wav"),
         };
-        if let (Some(file), Some(root)) = (file, std::env::var_os("SystemRoot")) {
-            let path = std::path::Path::new(&root).join("Media").join(file);
+        let path = file.and_then(|name| {
+            let root = std::env::var_os("SystemRoot")?;
+            Some(std::path::PathBuf::from(root).join("Media").join(name))
+        });
+        if volume < 100 {
+            let Some(path) = path.filter(|path| path.is_file()).or_else(default_sound) else {
+                return;
+            };
+            let Ok(url) = url::Url::from_file_path(path) else {
+                return;
+            };
+            if url.host().is_some() {
+                return;
+            }
+            let _ = app.run_on_main_thread(move || {
+                if let Err(error) = play_quietly(&url, volume) {
+                    eprintln!("Cannot play alert sound: {error}");
+                }
+            });
+            return;
+        }
+        if let Some(path) = path {
             let path = HSTRING::from(path.as_os_str());
             // SAFETY: PlaySoundW copies the filename before returning in asynchronous mode.
             if unsafe { PlaySoundW(&path, None, SND_FILENAME | SND_ASYNC | SND_NODEFAULT) }
@@ -55,12 +80,42 @@ impl Tone {
     }
 }
 
+fn default_sound() -> Option<std::path::PathBuf> {
+    let path: String = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"AppEvents\Schemes\Apps\.Default\.Default\.Current")
+        .ok()?
+        .get_value("")
+        .ok()?;
+    let path = std::path::PathBuf::from(path);
+    path.is_absolute().then_some(path)
+}
+
+fn play_quietly(url: &url::Url, volume: u8) -> windows::core::Result<()> {
+    let player = MediaPlayer::new()?;
+    player.CommandManager()?.SetIsEnabled(false)?;
+    player.SetAudioCategory(MediaPlayerAudioCategory::Alerts)?;
+    player.SetVolume(f64::from(volume) / 100.)?;
+    player.SetUriSource(&Uri::CreateUri(&HSTRING::from(url.as_str()))?)?;
+    player.Play()?;
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        let _ = player.Close();
+    });
+    Ok(())
+}
+
+fn full_volume() -> u8 {
+    100
+}
+
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub(crate) struct Preferences {
     enabled: bool,
     sound: bool,
     #[serde(default)]
     tone: Tone,
+    #[serde(default = "full_volume")]
+    volume: u8,
     cpu: u8,
     gpu: u8,
     memory: u8,
@@ -75,6 +130,7 @@ impl Default for Preferences {
             enabled: true,
             sound: true,
             tone: Tone::Default,
+            volume: full_volume(),
             cpu: 85,
             gpu: 85,
             memory: 90,
@@ -86,7 +142,8 @@ impl Default for Preferences {
 
 impl Preferences {
     fn valid(&self) -> bool {
-        (50..=110).contains(&self.cpu)
+        self.volume <= 100
+            && (50..=110).contains(&self.cpu)
             && (50..=110).contains(&self.gpu)
             && (50..=100).contains(&self.memory)
             && (1..=50).contains(&self.disk)
@@ -136,7 +193,7 @@ pub(crate) fn cloud_alerts(app: &AppHandle) -> CloudAlerts {
 pub(crate) fn play_sound(app: &AppHandle) {
     let prefs = preferences(app);
     if prefs.sound {
-        prefs.tone.play();
+        prefs.tone.play(app, prefs.volume);
     }
 }
 
@@ -167,7 +224,7 @@ pub(crate) fn notifications(
         *current = next;
         drop(current);
         if preview {
-            next.tone.play();
+            next.tone.play(app, next.volume);
         }
     }
     if test == Some(true) {
@@ -304,6 +361,10 @@ mod tests {
         )
         .unwrap();
         assert!(!prefs.sound && prefs.tone == Tone::Default);
+        assert_eq!(prefs.volume, 100);
+        prefs.volume = 101;
+        assert!(!prefs.valid());
+        prefs.volume = 40;
         prefs.tone = Tone::Chimes;
         let saved = serde_json::to_string(&prefs).unwrap();
         assert!(serde_json::from_str::<Preferences>(&saved).unwrap() == prefs);

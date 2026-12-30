@@ -42,8 +42,9 @@ export interface ProcessGroup {
   networkEndpoints: number | null;
 }
 
-export function useSystem(includeEndpoints: boolean, storeUsage: boolean) {
-  const { refreshMs } = useGeneral();
+export function useSystem(includeEndpoints: boolean, historyEnabled: boolean) {
+  const { refreshMs, keepHistory } = useGeneral();
+  const storeUsage = keepHistory && historyEnabled;
   const [readings, setReadings] = useState<{ current?: Snapshot; history: HistorySample[] }>({ history: [] });
   const [windowVisible, setWindowVisible] = useState(false);
   const [failed, setFailed] = useState(false);

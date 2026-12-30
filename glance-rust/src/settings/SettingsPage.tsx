@@ -1,3 +1,4 @@
+import { About } from "./About";
 import { Dialog } from "../components/Dialog";
 import { isTauri } from "@tauri-apps/api/core";
 import { GeneralSettings } from "./GeneralSettings";
@@ -30,12 +31,16 @@ function SettingsOutline() {
   return (
     <nav className="settings-outline" aria-label="Settings groups">
       <strong><Icon name="settings" />General</strong>
+      <a href="#settings-about">About Glance</a>
       {isTauri() && <a href="#settings-windows">Windows</a>}
       {isTauri() && <a href="#settings-island">Top bar</a>}
       {isTauri() && <a href="#settings-notifications">Notifications</a>}
       <a href="#settings-monitoring">Monitoring</a>
       <a href="#settings-window">Window</a>
-      <a href="#settings-terminal">Terminal</a>
+      {enabled("weather") && <a href="#settings-weather">Weather</a>}
+      {isTauri() && (enabled("music") || enabled("overtone")) && <a href="#settings-media">Music</a>}
+      {isTauri() && enabled("clipboard") && <a href="#settings-clipboard">Clipboard</a>}
+      {enabled("cli") && <a href="#settings-terminal">Terminal</a>}
       {enabled("money") && <a href="#settings-money">Money</a>}
       <strong><Icon name="palette" />Appearance</strong>
       <a href="#settings-colors">Color theme</a>
@@ -59,6 +64,7 @@ export function SettingsPage({ themes, active, selectTheme, importTheme, removeT
       <div className="settings-layout">
         <SettingsOutline />
         <div className="settings-groups">
+          <About />
           <GeneralSettings themes={themes} />
           {enabled("money") && <MoneySettings {...money} />}
           <section id="settings-colors" tabIndex={-1}>

@@ -58,7 +58,32 @@ function RegistrationSettings() {
   </>;
 }
 
+function CaptureShortcut({ disabled }: { disabled: boolean }) {
+  const { preferences, save, captureError } = usePages();
+  const [draft, setDraft] = useState(preferences.capture ?? "");
+  const [saving, setSaving] = useState(false);
+  return <>
+    <form className="general-row shortcut-row" onSubmit={async event => {
+      event.preventDefault();
+      if (disabled || saving) return;
+      setSaving(true);
+      await save({ ...preferences, capture: draft.trim() }, true);
+      setSaving(false);
+    }}>
+      <label htmlFor="capture-shortcut">Quick capture shortcut
+        <span className="details">{disabled ? "Disabled with --no-hotkey" :
+          preferences.capture && !captureError ? "Active · " + preferences.capture + " · Clear to disable" : "Save a new note from anywhere"}</span>
+      </label>
+      <input id="capture-shortcut" autoComplete="off" disabled={disabled || saving} spellCheck={false}
+        maxLength={48} value={draft} placeholder="Win+Shift+N" onChange={event => setDraft(event.target.value)} />
+      <button className="action" disabled={disabled || saving}>Apply</button>
+    </form>
+    {captureError && <p role="alert" className="danger">{captureError}</p>}
+  </>;
+}
+
 export function WindowsSettings({ children }: { children: ReactNode }) {
+  const { enabled } = usePages();
   const [bar, setBar] = useState<boolean>();
   const [barError, setBarError] = useState("");
   const [changingBar, setChangingBar] = useState(false);
@@ -125,6 +150,7 @@ export function WindowsSettings({ children }: { children: ReactNode }) {
         <button className="action" disabled={locked || !draft.trim()}>Apply</button>
       </form>
       {shortcutError && <p role="alert" className="danger">{shortcutError}</p>}
+      {enabled("notes") && <CaptureShortcut disabled={locked} />}
       <RegistrationSettings />
     </section>
     <section id="settings-island" className="page-settings" tabIndex={-1}>

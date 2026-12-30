@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { GlanceMark } from "../components/GlanceMark";
-import { usePageSettings } from "../layout/PageSettings";
+import { loadPageAccess } from "../layout/PageSettings";
 import { resist } from "../motion/resistance";
 import { usePlayers } from "../music/usePlayers";
 import { useSpeedTest } from "../network/useSpeedTest";
@@ -41,7 +41,7 @@ type Panel = keyof typeof labels;
 
 function Bar({ prefs }: { prefs: ReturnType<typeof loadGeneral> }) {
   useThemes(prefs.islandTheme);
-  const { enabled } = usePageSettings();
+  const [{ enabled }] = useState(loadPageAccess);
   const views: Panel[] = [];
   if (enabled("system-live")) views.push("cpu", "memory", "gpu");
   if (enabled("network")) views.push("network");
@@ -68,10 +68,13 @@ function Bar({ prefs }: { prefs: ReturnType<typeof loadGeneral> }) {
   }, []);
   const current = views[index];
   const alerts = useAlerts();
-  const notifying = alerts.length > 0;
-  const strip = !notifying && (minimized || (maximized && !hover));
+  const watchSongs = prefs.songAlerts && enabled("music");
+  const [song, setSong] = useState("");
+  const showSong = watchSongs && !!song && !expanded && !hover;
+  const notifying = alerts.length > 0 || showSong;
+  const strip = !notifying && (minimized || (prefs.slimMaximized && maximized && !hover));
   const mode = expanded ? "expanded" : strip ? "strip" : "compact";
-  const foreground = useLayout(mode, prefs.hideFullscreen, prefs.overtone && enabled("overtone") && !notifying);
+  const foreground = useLayout(mode, prefs.islandWidth, prefs.hideFullscreen, prefs.overtone && enabled("overtone") && !alerts.length);
   useEffect(() => {
     setMaximized(foreground === "maximized");
     if (foreground === "fullscreen" || foreground === "overtone") {
@@ -80,7 +83,22 @@ function Bar({ prefs }: { prefs: ReturnType<typeof loadGeneral> }) {
     }
   }, [foreground]);
   const visible = foreground !== "overtone" && foreground !== "fullscreen" && mode !== "strip" && (!notifying || expanded);
-  const media = usePlayers(visible && current === "music");
+  const media = usePlayers(watchSongs || (visible && current === "music"));
+  const track = watchSongs && media.player?.playing && media.player.title
+    ? [media.player.title, media.player.artist].filter(Boolean).join(" · ") : "";
+  const previousTrack = useRef("");
+  useEffect(() => {
+    if (!watchSongs) previousTrack.current = "";
+    if (!track || !previousTrack.current || previousTrack.current === track) {
+      if (track) previousTrack.current = track;
+      setSong("");
+      return;
+    }
+    previousTrack.current = track;
+    setSong(track);
+    const timer = window.setTimeout(() => setSong(""), 4000);
+    return () => clearTimeout(timer);
+  }, [track, watchSongs]);
   const test = useSpeedTest();
   const weather = useWeather(visible && current === "weather");
   const monitoring = visible && current !== "weather" && current !== "music" && current !== "color";
@@ -126,7 +144,11 @@ function Bar({ prefs }: { prefs: ReturnType<typeof loadGeneral> }) {
     }}
     onKeyDown={event => { if (event.key === "Escape") collapse(); }}>
     <div ref={island} className="island" data-mode={mode} data-slide={slide}>
-      {notifying ? <AlertPill alerts={alerts} fahrenheit={prefs.fahrenheit} /> :
+      {alerts.length ? <AlertPill alerts={alerts} fahrenheit={prefs.fahrenheit} /> :
+        showSong ? <div className="island-head" role="status">
+          <Icon name="music" /><span className="island-song">{song}</span>
+          <button aria-label="Dismiss song" onClick={() => setSong("")}><Icon name="close" /></button>
+        </div> :
         mode === "strip" ? <button className="island-strip" aria-label="Show top bar" onClick={reveal} /> :
         <div className="island-head" onWheel={event => {
           if (drag.current) return;

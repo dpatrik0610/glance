@@ -7,6 +7,7 @@ const tones = ["Default", "Chimes", "Chord", "Ding", "Calendar", "Message", "Nud
 interface Preferences {
   enabled: boolean;
   sound: boolean;
+  volume: number;
   tone: typeof tones[number];
   cpu: number;
   gpu: number;
@@ -91,6 +92,12 @@ export function NotificationSettings({ fahrenheit }: { fahrenheit: boolean }) {
             onChange={event => save({ ...prefs, tone: event.target.value as Preferences["tone"] })}>
             {tones.map(tone => <option key={tone} value={tone}>{tone === "Default" ? "Windows default" : tone}</option>)}
           </select>
+        </label>}
+        {prefs.sound && <label className="general-row">
+          Alert volume
+          <input type="range" min={0} max={100} aria-label="Alert volume" aria-valuetext={prefs.volume + "%"}
+            value={prefs.volume} onChange={event => save({ ...prefs, volume: event.target.valueAsNumber })} />
+          <span>{prefs.volume}%</span>
         </label>}
         <button className="action" onClick={() => void invoke("notifications", { test: true }).catch(e => setError(String(e)))}>
           Send test notification

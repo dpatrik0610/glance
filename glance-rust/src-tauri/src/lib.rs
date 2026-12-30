@@ -114,6 +114,7 @@ pub fn run() -> tauri::Result<()> {
             compare::duplicates::duplicate_reveal,
             compare::duplicates::duplicate_recycle,
             desktop::shortcut::shortcut_set,
+            desktop::shortcut::capture_shortcut,
             notes::legacy_notes,
             notes::sync_stickies,
             notes::reveal_sticky,

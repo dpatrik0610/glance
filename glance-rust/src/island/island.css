@@ -34,6 +34,7 @@ body:has(.island) { overflow: hidden; }
 .island-head { height: 36px; padding: 0 5px; gap: 3px; touch-action: none; }
 .island button { color: var(--text); border-radius: 18px; }
 .island button:disabled { opacity: .4; }
+.island-song { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-inline: 5px; }
 .island-head button { height: 28px; padding: 0 6px; color: var(--muted); }
 .island-head .island-summary { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-weight: 600; }
 .island-summary > span { display: flex; align-items: center; gap: 7px; }

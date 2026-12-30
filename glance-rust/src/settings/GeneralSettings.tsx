@@ -3,7 +3,9 @@ import { usePages } from "../layout/PageSettings";
 import { NotificationSettings } from "./NotificationSettings";
 import { WindowsSettings } from "./WindowsSettings";
 import type { Theme } from "../themes/theme";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { RecordingControls, useRecording } from "../clipboard/RecordingControls";
+import { WeatherSettings } from "./WeatherSettings";
+import { Effect, getCurrentWindow } from "@tauri-apps/api/window";
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { generalKey, loadGeneral, opacityRange, percentRange, refreshRange } from "./general";
 
@@ -13,6 +15,7 @@ function usePreferences() {
   const [prefs, setPrefs] = useState(loadGeneral);
   const [saveError, setSaveError] = useState(false);
   const [windowError, setWindowError] = useState(false);
+  const [blurError, setBlurError] = useState(false);
   const [pending, setPending] = useState(false);
 
   useLayoutEffect(() => {
@@ -21,6 +24,19 @@ function usePreferences() {
     style.setProperty("--glow", String(prefs.glow / 100));
     style.setProperty("--terminal-transparency", prefs.terminalTransparency + "%");
   }, [prefs.opacity, prefs.glow, prefs.terminalTransparency]);
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("compact-tabs", prefs.compactTabs);
+  }, [prefs.compactTabs]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let active = true;
+    const window = getCurrentWindow();
+    const apply = prefs.blur ? window.setEffects({ effects: [Effect.Acrylic] }) : window.clearEffects();
+    void apply.then(() => { if (active) setBlurError(false); }, () => { if (active) setBlurError(true); });
+    return () => { active = false; };
+  }, [prefs.blur]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -44,7 +60,7 @@ function usePreferences() {
     }
   }
 
-  return { ...prefs, save, saveError, windowError, pending };
+  return { ...prefs, save, saveError, windowError, blurError, pending };
 }
 
 const GeneralContext = createContext<ReturnType<typeof usePreferences> | null>(null);
@@ -72,9 +88,27 @@ export function OvertoneSwitch() {
   </label>;
 }
 
+function ClipboardSettings() {
+  const recording = useRecording();
+  return <section id="settings-clipboard" className="page-settings" tabIndex={-1}>
+    <h2>Clipboard</h2>
+    <RecordingControls recording={recording} settings />
+  </section>;
+}
+
 export function GeneralSettings({ themes }: { themes: Theme[] }) {
   const settings = useGeneral();
+  const { enabled } = usePages();
   const { save, pending, windowError, saveError } = settings;
+
+  function toggle(id: "compactTabs" | "blur" | "slimMaximized" | "keepHistory" | "songAlerts" | "hideFullscreen" | "fahrenheit",
+    label: string, detail?: string) {
+    return <label className="general-row">
+      <span>{label}{detail && <small className="details">{detail}</small>}</span>
+      <input type="checkbox" role="switch" aria-label={label} checked={settings[id]}
+        onChange={event => save({ [id]: event.target.checked })} />
+    </label>;
+  }
 
   function slider(id: "refreshMs" | "opacity" | "islandOpacity" | "glow" | "terminalTransparency", label: string, range: typeof refreshRange) {
     const value = settings[id];
@@ -92,11 +126,14 @@ export function GeneralSettings({ themes }: { themes: Theme[] }) {
   return (
     <>
       {isTauri() && <WindowsSettings>
-        <OvertoneSwitch />
-        <label className="general-row">
-          Hide in fullscreen
-          <input type="checkbox" role="switch" checked={settings.hideFullscreen}
-            onChange={event => save({ hideFullscreen: event.target.checked })} />
+        {toggle("slimMaximized", "Slim over maximized windows", "Hover over the strip to reveal the island.")}
+        {toggle("hideFullscreen", "Hide in fullscreen")}
+        <label className="general-row">Top bar size
+          <select value={settings.islandWidth} onChange={event => save({ islandWidth: Number(event.target.value) })}>
+            <option value="400">Small</option>
+            <option value="440">Medium</option>
+            <option value="520">Large</option>
+          </select>
         </label>
         <label className="general-row">Top bar theme
           <select value={themes.some(t => t.name === settings.islandTheme) ? settings.islandTheme : ""}
@@ -111,16 +148,17 @@ export function GeneralSettings({ themes }: { themes: Theme[] }) {
       <section id="settings-monitoring" className="page-settings" tabIndex={-1}>
         <h2>Monitoring</h2>
         {slider("refreshMs", "Refresh rate", refreshRange)}
-        <label className="general-row">
-          Show temperatures in Fahrenheit
-          <input type="checkbox" role="switch" checked={settings.fahrenheit}
-            onChange={event => save({ fahrenheit: event.target.checked })} />
-        </label>
+        {toggle("fahrenheit", "Show sensor temperatures in Fahrenheit")}
+        {(enabled("system-history") || enabled("analysis")) &&
+          toggle("keepHistory", "Save usage history", "Store one sample per minute locally for up to 30 days. Turning this off keeps existing samples.")}
       </section>
       <section id="settings-window" className="page-settings" tabIndex={-1}>
         <h2>Window</h2>
         {slider("opacity", "Window opacity", opacityRange)}
         {slider("glow", "Color glow", percentRange)}
+        {isTauri() && toggle("blur", "Blur background", "Frost the glass behind the main window.")}
+        {settings.blurError && <p role="alert" className="danger">Windows couldn’t apply the background effect.</p>}
+        {toggle("compactTabs", "Compact tabs", "Show page tabs as icons. Terminal tabs keep their names.")}
         <label className="general-row">
           Always on top
           <input type="checkbox" role="switch" checked={settings.alwaysOnTop} disabled={pending}
@@ -128,10 +166,17 @@ export function GeneralSettings({ themes }: { themes: Theme[] }) {
         </label>
         {windowError && <p role="alert" className="danger">Windows could not apply the always-on-top preference.</p>}
       </section>
-      <section id="settings-terminal" className="page-settings" tabIndex={-1}>
+      {enabled("weather") && <WeatherSettings />}
+      {isTauri() && (enabled("music") || enabled("overtone")) && <section id="settings-media" className="page-settings" tabIndex={-1}>
+        <h2>Music</h2>
+        {enabled("music") && toggle("songAlerts", "Song change alerts", "Show new tracks briefly on the top bar while it’s enabled.")}
+        <OvertoneSwitch />
+      </section>}
+      {isTauri() && enabled("clipboard") && <ClipboardSettings />}
+      {enabled("cli") && <section id="settings-terminal" className="page-settings" tabIndex={-1}>
         <h2>Terminal</h2>
         {slider("terminalTransparency", "Background transparency", percentRange)}
-      </section>
+      </section>}
       {saveError && <p role="alert" className="danger">Changes apply only to this window. Settings could not be saved.</p>}
     </>
   );

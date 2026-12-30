@@ -50,3 +50,11 @@ test("Password stays available with only Hash enabled", () => {
   prefs.off.push("password-hash");
   expect(pageAccess(prefs).available(password)).toBe(false);
 });
+
+test("startup page respects visibility and feature access", () => {
+  const prefs = parsePreferences('{"startup":"today"}');
+  expect(pageAccess(prefs).home).toBe("today");
+  expect(pageAccess({ ...prefs, hidden: ["today"] }).home).toBe("system");
+  expect(pageAccess({ ...prefs, off: ["today"] }).home).toBe("system");
+  expect(pageAccess(parsePreferences('{"startup":"unknown"}')).home).toBe("system");
+});

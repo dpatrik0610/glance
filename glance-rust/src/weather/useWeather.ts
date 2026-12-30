@@ -14,6 +14,7 @@ function read(): Weather {
         return { ...prefs, data: saved.data, updated: saved.updated };
       return prefs;
     }
+    return { fahrenheit: saved?.fahrenheit === true };
   } catch { /* Start with city search if stored data is unreadable. */ }
   return { fahrenheit: false };
 }
@@ -33,6 +34,7 @@ export function useWeather(active = true) {
   }
 
   useEffect(() => {
+    if (!active) setWeather(read());
     function sync(event: StorageEvent) {
       if (event.key === key || event.key === null) {
         setWeather(read());
@@ -41,7 +43,7 @@ export function useWeather(active = true) {
     }
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
-  }, []);
+  }, [active]);
 
   useEffect(() => {
     if (!active || !city) return;

@@ -24,6 +24,12 @@ export function parseGeneral(raw: string | null) {
     prefs = {};
   }
   return {
+    blur: prefs.blur !== false,
+    compactTabs: prefs.compactTabs === true,
+    keepHistory: prefs.keepHistory !== false,
+    slimMaximized: prefs.slimMaximized !== false,
+    songAlerts: prefs.songAlerts === true,
+    islandWidth: prefs.islandWidth === 400 ? 400 : prefs.islandWidth === 520 ? 520 : 440,
     refreshMs: setting(prefs.refreshMs, refreshRange, 1000),
     opacity: setting(prefs.opacity, opacityRange, 78),
     islandOpacity: setting(prefs.islandOpacity, opacityRange, 93),

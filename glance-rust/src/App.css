@@ -486,6 +486,40 @@ button.metric-temperature { position: relative; justify-content: start; padding:
   font-weight: 650;
 }
 
+.compact-tabs .page-header .page-tabs [role=tab] span { display: none; }
+.compact-tabs .page-header .page-tabs svg { width: 17px; height: 17px; }
+.settings-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 16px;
+  background: radial-gradient(ellipse 180px 100px at 40px 50%, #ff713717, transparent), var(--card);
+  border-block: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.settings-about > svg { width: 52px; height: 52px; }
+.settings-groups .settings-about h2 { font-size: 22px; color: var(--text); margin: 0 0 2px; }
+.settings-credit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; margin-top: 5px; }
+.settings-credit .action { color: var(--accent); font: inherit; background: none; border: 0; padding: 0; min-height: 0; }
+.settings-credit .action:hover { text-decoration: underline; }
+.settings-updates { display: grid; justify-items: center; gap: 5px; margin-left: auto; }
+.settings-updates small { font-size: 12px; }
+.settings-groups .general-row { padding-block: 7px; column-gap: 6px; }
+.settings-groups .general-row [role=switch] { grid-column: -2; }
+.settings-groups .general-row:has(select) > span:first-child { grid-column: 1; }
+.settings-groups .general-row select { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .settings-about .glance-pupil { transition: transform 230ms ease-out; }
+  .settings-about > svg:hover .glance-pupil { transform: translate(-9px, 8px); }
+}
+@media (max-width: 930px) {
+  .settings-about { gap: 10px; padding: 12px; }
+  .settings-about > svg { width: 40px; height: 40px; }
+  .settings-updates { display: flex; flex-wrap: wrap; margin-left: 0; gap: 10px; align-items: center; }
+}
 .settings-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(150px, 16vw, 210px);
@@ -499,6 +533,9 @@ button.metric-temperature { position: relative; justify-content: start; padding:
   top: 0;
   align-self: start;
   scroll-target-group: auto;
+  max-height: calc(100dvh - 106px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   font-size: 14px;
 }
 .settings-outline strong { display: flex; align-items: center; gap: 8px; padding-block: 6px; }
@@ -639,7 +676,7 @@ textarea {
   :is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor) input[type=checkbox] { appearance: auto; }
 }
 
-.money :is(input:not([type=checkbox]), select), :is(#settings-money, #settings-island) select {
+.money :is(input:not([type=checkbox]), select), .settings-groups .general-row select {
   font: inherit;
   color: inherit;
   background: var(--card);
@@ -648,4 +685,4 @@ textarea {
   padding: 6px 9px;
   min-width: 0;
 }
-:is(#settings-money, #settings-island) select { grid-column: 2 / -1; }
+.settings-groups .general-row select { grid-column: 2 / -1; }

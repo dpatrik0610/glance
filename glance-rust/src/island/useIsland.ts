@@ -14,7 +14,7 @@ type Sample = Pick<Snapshot, "adapters" | "logicalProcessors" | "totalBytes" | "
 export type Stats = Omit<Sample, "adapters"> & { down: number | null; up: number | null };
 type Mode = "strip" | "compact" | "expanded";
 
-export function useLayout(mode: Mode, hideFullscreen: boolean, overtoneEnabled: boolean) {
+export function useLayout(mode: Mode, barWidth: number, hideFullscreen: boolean, overtoneEnabled: boolean) {
   const previous = useRef(mode);
   const [foreground, setForeground] = useState("normal");
   useEffect(() => {
@@ -25,7 +25,7 @@ export function useLayout(mode: Mode, hideFullscreen: boolean, overtoneEnabled: 
       const current = ++revision;
       clearTimeout(timer);
       try {
-        const state = await invoke<string>("island_layout", { mode, hideFullscreen, overtoneEnabled });
+        const state = await invoke<string>("island_layout", { mode, barWidth, hideFullscreen, overtoneEnabled });
         if (!disposed && current === revision) setForeground(state);
       } catch (error) {
         console.error(error);
@@ -44,7 +44,7 @@ export function useLayout(mode: Mode, hideFullscreen: boolean, overtoneEnabled: 
       clearTimeout(timer);
       void listener?.then(remove => remove()).catch(console.error);
     };
-  }, [mode, hideFullscreen, overtoneEnabled]);
+  }, [mode, barWidth, hideFullscreen, overtoneEnabled]);
   return foreground;
 }
 

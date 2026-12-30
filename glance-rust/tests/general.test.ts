@@ -29,3 +29,11 @@ test("terminal background stays opaque for old or invalid preferences", () => {
   expect(parseGeneral('{"terminalTransparency":101}').terminalTransparency).toBe(0);
   expect(parseGeneral('{"terminalTransparency":100}').terminalTransparency).toBe(100);
 });
+
+test("display and history preferences preserve defaults and require valid values", () => {
+  expect(parseGeneral('{"islandWidth":410,"songAlerts":"true"}')).toMatchObject({
+    islandWidth: 440, songAlerts: false, compactTabs: false, keepHistory: true, slimMaximized: true, blur: true,
+  });
+  const changed = { islandWidth: 520, songAlerts: true, compactTabs: true, keepHistory: false, slimMaximized: false, blur: false };
+  expect(parseGeneral(JSON.stringify(changed))).toMatchObject(changed);
+});

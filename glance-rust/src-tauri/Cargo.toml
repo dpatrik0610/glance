@@ -1,6 +1,6 @@
 [package]
 name = "glance-rust"
-version = "0.1.0"
+version = "1.2.0"
 description = "Glance Windows desktop dashboard"
 edition = "2024"
 
@@ -37,6 +37,7 @@ webview2-com = "0.39"
 winreg = { version = "0.56", features = ["transactions"] }
 windows = { version = "0.62", features = [
     "Media_Control",
+    "Media_Playback",
     "Storage_Streams",
     "Security_Cryptography",
     "Win32_Media_Audio",

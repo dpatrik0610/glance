@@ -1,5 +1,5 @@
 use tauri::{
-    Emitter, AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
 use windows_sys::Win32::{
@@ -132,12 +132,13 @@ pub(crate) enum Mode {
     Expanded,
 }
 
-fn bounds(width: u32, scale: f64, mode: Mode) -> (i32, PhysicalSize<u32>) {
+fn bounds(width: u32, scale: f64, mode: Mode, bar_width: u32) -> (i32, PhysicalSize<u32>) {
+    let open_width = f64::from(bar_width.clamp(400, 520));
     let (w, h) = match mode {
         Mode::Strip => (96., 8.),
         // Include the hover gap above the open island so revealing it keeps the pointer inside.
-        Mode::Compact => (440., 44.),
-        Mode::Expanded => (440., 182.),
+        Mode::Compact => (open_width, 44.),
+        Mode::Expanded => (open_width, 182.),
     };
     let size = tauri::LogicalSize::new(w, h).to_physical::<u32>(scale);
     let size = PhysicalSize::new(size.width.min(width), size.height);
@@ -148,6 +149,7 @@ fn bounds(width: u32, scale: f64, mode: Mode) -> (i32, PhysicalSize<u32>) {
 pub(crate) fn island_layout(
     window: WebviewWindow,
     mode: Mode,
+    bar_width: u32,
     hide_fullscreen: bool,
     overtone_enabled: bool,
 ) -> Result<&'static str, String> {
@@ -163,12 +165,13 @@ pub(crate) fn island_layout(
         }
         return Ok("overtone");
     }
-    layout(&window, mode, hide_fullscreen).map_err(|e| e.to_string())
+    layout(&window, mode, bar_width, hide_fullscreen).map_err(|e| e.to_string())
 }
 
 fn layout(
     window: &WebviewWindow,
     mode: Mode,
+    bar_width: u32,
     hide_fullscreen: bool,
 ) -> tauri::Result<&'static str> {
     let Some(screen) = window.primary_monitor()? else {
@@ -208,7 +211,7 @@ fn layout(
         }
         return Ok(state);
     }
-    let (offset, target) = bounds(size.width, screen.scale_factor(), mode);
+    let (offset, target) = bounds(size.width, screen.scale_factor(), mode, bar_width);
     let position = PhysicalPosition::new(
         origin.x + offset,
         origin.y + (2. * screen.scale_factor()).round() as i32,
@@ -233,9 +236,16 @@ fn layout(
 mod tests {
     use super::*;
     #[test]
+    fn open_width_is_bounded_and_strip_stays_small() {
+        assert_eq!(bounds(1920, 1., Mode::Compact, 0).1.width, 400);
+        assert_eq!(bounds(1920, 1., Mode::Expanded, 999).1.width, 520);
+        assert_eq!(bounds(1920, 1., Mode::Strip, 520).1.width, 96);
+    }
+
+    #[test]
     fn stays_centered_at_fractional_dpi() {
         for mode in [Mode::Strip, Mode::Compact, Mode::Expanded] {
-            let (left, size) = bounds(1921, 1.25, mode);
+            let (left, size) = bounds(1921, 1.25, mode, 440);
             assert!((left * 2 + size.width as i32 - 1921).abs() <= 1);
         }
     }

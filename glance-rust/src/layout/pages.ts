@@ -84,6 +84,8 @@ export const parent: Partial<Record<FeatureId, FeatureId>> = {
 };
 
 export interface Preferences {
+  startup?: PageId;
+  capture?: string;
   off: FeatureId[];
   hidden: PageId[];
 }
@@ -96,12 +98,14 @@ export function parsePreferences(raw: string | null): Preferences {
     data = null;
   }
   return {
+    capture: typeof data?.capture === "string" && data.capture.length <= 48 ? data.capture : undefined,
+    startup: pages.find(page => page.id === data?.startup)?.id,
     off: features.map(f => f.id).filter(id => Array.isArray(data?.off) && data.off.includes(id)),
     hidden: pages.map(p => p.id).filter(id => id !== "settings" && Array.isArray(data?.hidden) && data.hidden.includes(id)),
   };
 }
 
-export function pageAccess({ off, hidden }: Preferences) {
+export function pageAccess({ off, hidden, startup }: Preferences) {
   function enabled(id: FeatureId) {
     const owner = parent[id];
     return !off.includes(id) && (!owner || !off.includes(owner));
@@ -115,5 +119,6 @@ export function pageAccess({ off, hidden }: Preferences) {
     return enabled(id);
   }
   const inSidebar = (page: NavigationPage) => available(page) && !hidden.includes(page.id);
-  return { enabled, available, inSidebar, home: pages.find(inSidebar)?.id ?? "settings" };
+  const preferred = pages.find(page => page.id === startup && inSidebar(page));
+  return { enabled, available, inSidebar, home: preferred?.id ?? pages.find(inSidebar)?.id ?? "settings" };
 }
