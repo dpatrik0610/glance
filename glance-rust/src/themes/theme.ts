@@ -51,7 +51,93 @@ const flamingo: Theme = {
   },
 };
 
-export const builtIns = [rust, mint, flamingo];
+const glacier: Theme = {
+  name: "Glacier",
+  colors: {
+    bg: "#091628",
+    surface: "#102036",
+    raised: "#192D45",
+    border: "#34516B",
+    text: "#E8F6FF",
+    muted: "#A6C2DB",
+    accent: "#76D9FF",
+    "on-accent": "#032136",
+    "accent-soft": "#11354B",
+    success: "#75E9C0",
+    danger: "#FF909A",
+  },
+};
+
+const iris: Theme = {
+  name: "Iris",
+  colors: {
+    bg: "#171325",
+    surface: "#201B32",
+    raised: "#2D2641",
+    border: "#514567",
+    text: "#F5EFFF",
+    muted: "#C5B8E1",
+    accent: "#C3A4FF",
+    "on-accent": "#23113F",
+    "accent-soft": "#372857",
+    success: "#8DE6BF",
+    danger: "#FF91A8",
+  },
+};
+
+const honey: Theme = {
+  name: "Honey",
+  colors: {
+    bg: "#1A160B",
+    surface: "#242011",
+    raised: "#332D19",
+    border: "#55492B",
+    text: "#FFF8DE",
+    muted: "#D4C59E",
+    accent: "#FFD45C",
+    "on-accent": "#281A00",
+    "accent-soft": "#403412",
+    success: "#B4E57C",
+    danger: "#FF9182",
+  },
+};
+
+const cherry: Theme = {
+  name: "Cherry",
+  colors: {
+    bg: "#200F16",
+    surface: "#2C171F",
+    raised: "#3C212C",
+    border: "#633746",
+    text: "#FFEFF0",
+    muted: "#DBB3BE",
+    accent: "#FF899A",
+    "on-accent": "#370816",
+    "accent-soft": "#4B1E30",
+    success: "#87DFB3",
+    danger: "#FFAD80",
+  },
+};
+
+const graphite: Theme = {
+  name: "Graphite",
+  colors: {
+    bg: "#101113",
+    surface: "#191A1D",
+    raised: "#25272B",
+    border: "#41444A",
+    text: "#F4F5F7",
+    muted: "#B6BBC4",
+    accent: "#DCE1E9",
+    "on-accent": "#17181B",
+    "accent-soft": "#303339",
+    success: "#86D9AD",
+    danger: "#FF8585",
+  },
+};
+
+const originalThemes = [rust, mint, flamingo];
+export const builtIns = [...originalThemes, glacier, iris, honey, cherry, graphite];
 const tokens = Object.keys(rust.colors);
 
 export function isBuiltIn(name: string) {
@@ -131,12 +217,22 @@ export function restoreThemes(json: string | null) {
     return fallback;
   }
   if (!isObject(saved) || !Array.isArray(saved.custom)) return fallback;
-  const names = themeNames(themes);
+  const names = themeNames(originalThemes);
+  let active = saved.active;
   for (const value of saved.custom) {
     const theme = validateTheme(value, names);
     if (typeof theme === "string") continue;
-    themes.push(theme);
     names.add(theme.name.toLowerCase());
+    themes.push(theme);
   }
-  return { themes, active: themes.find((theme) => theme.name === saved.active) ?? rust };
+  const reserved = themeNames(builtIns);
+  for (const theme of themes.slice(builtIns.length)) {
+    if (!reserved.has(theme.name.toLowerCase())) continue;
+    let name = `${theme.name} (custom)`;
+    for (let i = 2; names.has(name.toLowerCase()); i++) name = `${theme.name} (custom ${i})`;
+    if (active === theme.name) active = name;
+    theme.name = name;
+    names.add(name.toLowerCase());
+  }
+  return { themes, active: themes.find((theme) => theme.name === active) ?? rust };
 }

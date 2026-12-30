@@ -23,6 +23,7 @@ mod stocks;
 mod system;
 mod terminal;
 mod timers;
+mod updates;
 
 use tauri::{Emitter, Manager};
 
@@ -42,7 +43,11 @@ fn overtone_live() -> overtone::Live {
 }
 
 pub fn run() -> tauri::Result<()> {
+    // Relaunching must not replay sign-in scripts or Explorer's --cli request.
+    let mut restart_env = tauri::Env::default();
+    restart_env.args_os.truncate(1);
     tauri::Builder::default()
+        .manage(restart_env)
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if args.iter().any(|arg| arg == "--exit") {
                 app.exit(0);
@@ -56,6 +61,7 @@ pub fn run() -> tauri::Result<()> {
             }
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(clipboard::History::default())
         .manage(media::Watch::default())
         .manage(terminal::Sessions::default())
@@ -74,6 +80,9 @@ pub fn run() -> tauri::Result<()> {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            updates::check_update,
+            updates::update_status,
+            updates::install_update,
             scripts::scripts_database,
             scripts::scripts_active,
             scripts::scripts_list,

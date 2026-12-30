@@ -37,6 +37,13 @@ test("restores selection and skips invalid or duplicate stored themes", () => {
   expect(restoreThemes(json)).toEqual({ themes: [...builtIns, custom], active: custom });
 });
 
+test("upgrading preserves a selected custom palette with a new built-in name", () => {
+  const saved = [{ ...custom, name: "Iris" }, { ...custom, name: "Iris (custom)" }];
+  const { active, themes } = restoreThemes(JSON.stringify({ active: "Iris", custom: saved }));
+  expect(active).toEqual({ ...custom, name: "Iris (custom 2)" });
+  expect(themes).toEqual([...builtIns, active, saved[1]]);
+});
+
 test("fresh or corrupt storage falls back to the default", () => {
   for (const json of [null, "{", '{"active":"missing","custom":[]}']) {
     expect(restoreThemes(json)).toEqual({ themes: builtIns, active: builtIns[0] });

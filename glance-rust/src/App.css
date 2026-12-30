@@ -506,7 +506,7 @@ button.metric-temperature { position: relative; justify-content: start; padding:
 .settings-credit .action { color: var(--accent); font: inherit; background: none; border: 0; padding: 0; min-height: 0; }
 .settings-credit .action:hover { text-decoration: underline; }
 .settings-updates { display: grid; justify-items: center; gap: 5px; margin-left: auto; }
-.settings-updates small { font-size: 12px; }
+.settings-updates small { font-size: 12px; max-width: 32ch; overflow-wrap: anywhere; text-align: center; }
 .settings-groups .general-row { padding-block: 7px; column-gap: 6px; }
 .settings-groups .general-row [role=switch] { grid-column: -2; }
 .settings-groups .general-row:has(select) > span:first-child { grid-column: 1; }

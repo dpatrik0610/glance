@@ -54,8 +54,12 @@ pub(crate) fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     crate::clipboard::setup(app.handle());
     crate::system::notifications::setup(app);
-    crate::scripts::setup(app, has_flag("--tray") && crate::registration::starts_with_windows());
+    crate::scripts::setup(
+        app,
+        has_flag("--tray") && crate::registration::starts_with_windows(),
+    );
     crate::timers::setup(app);
+    crate::updates::setup(app);
     crate::reminders::setup(app);
     crate::developer::monitor_cloudflare(app.handle().clone());
     if !tray_ready || !has_flag("--tray") {
@@ -144,14 +148,20 @@ fn install_tray(app: &App, shortcut_status: &str) -> Result<(), Box<dyn std::err
         None::<&str>,
     )?;
     let exit = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &exit])?;
+    let restart = MenuItem::with_id(app, "restart", "Restart Glance", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &restart, &exit])?;
     TrayIconBuilder::new()
         .icon(icon.clone())
-        .tooltip("Glance")
+        .tooltip(if crate::updates::development(app.handle()) {
+            "Glance Dev"
+        } else {
+            "Glance"
+        })
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => activate(app, Trigger::Open),
+            "restart" => app.request_restart(),
             "exit" => app.exit(0),
             _ => {}
         })
