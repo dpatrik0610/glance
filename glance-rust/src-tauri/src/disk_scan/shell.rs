@@ -34,14 +34,14 @@ fn owner(window: &tauri::Window) -> super::Result<HWND> {
     window.hwnd().map(|h| HWND(h.0)).map_err(|e| e.to_string())
 }
 
-pub(super) fn pick(window: tauri::Window) -> super::Result<Option<String>> {
+pub(crate) fn pick(window: tauri::Window) -> super::Result<Option<String>> {
     let owner = owner(&window)?;
     // SAFETY: The dialog owns its output item. Free the separately allocated path after copying it.
     apartment(|| unsafe {
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
         dialog.SetOptions(dialog.GetOptions()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)?;
-        dialog.SetTitle(w!("Folder to scan"))?;
+        dialog.SetTitle(w!("Choose a folder"))?;
         if let Err(e) = dialog.Show(Some(owner)) {
             return if e.code() == ERROR_CANCELLED.to_hresult() {
                 Ok(None)
@@ -56,7 +56,7 @@ pub(super) fn pick(window: tauri::Window) -> super::Result<Option<String>> {
     })
 }
 
-pub(super) fn reveal(path: &str) -> super::Result<()> {
+pub(crate) fn reveal(path: &str) -> super::Result<()> {
     // SAFETY: The item ID is owned by this scope and used only to select the item in Explorer.
     apartment(|| unsafe {
         let mut id = null_mut();

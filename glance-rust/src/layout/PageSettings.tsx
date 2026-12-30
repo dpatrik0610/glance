@@ -17,11 +17,21 @@ export function usePageSettings() {
   const [preferences, setPreferences] = useState(load);
   const [error, setError] = useState(false);
   const [cacheError, setCacheError] = useState(false);
+  const [clipboardError, setClipboardError] = useState(false);
   const [cliOpen, setCliOpen] = useState(false);
   const [cleanBusy, setCleanBusy] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
 
-  function save(next: Preferences) {
+  async function save(next: Preferences) {
+    if (isTauri() && !preferences.off.includes("clipboard") && next.off.includes("clipboard")) {
+      try {
+        await invoke("clipboard_mode", { mode: 0 });
+        setClipboardError(false);
+      } catch {
+        setClipboardError(true);
+        return;
+      }
+    }
     if (isTauri() && pageAccess(preferences).enabled("disk-scan") && !pageAccess(next).enabled("disk-scan")) {
       void invoke("disk_scan_clear").then(() => setCacheError(false), () => setCacheError(true));
     }
@@ -34,7 +44,7 @@ export function usePageSettings() {
     }
   }
 
-  return { ...pageAccess(preferences), preferences, save, error, cacheError,
+  return { ...pageAccess(preferences), preferences, save, error, cacheError, clipboardError,
     cliOpen, setCliOpen, cleanBusy, setCleanBusy, scanBusy, setScanBusy };
 }
 
@@ -51,7 +61,7 @@ function toggle<T>(values: T[], id: T) {
 }
 
 export function PageSettings() {
-  const { preferences, save, enabled, available, cacheError, cliOpen, cleanBusy, scanBusy, error } = usePages();
+  const { preferences, save, enabled, available, cacheError, clipboardError, cliOpen, cleanBusy, scanBusy, error } = usePages();
   const { off, hidden } = preferences;
   const locks: Partial<Record<FeatureId, string>> = {};
   if (cliOpen) locks.cli = "Close terminal tabs before turning off CLI.";
@@ -61,6 +71,7 @@ export function PageSettings() {
   return (
     <section id="settings-pages" className="page-settings" tabIndex={-1}>
       <h2>Pages</h2>
+      {clipboardError && <p role="alert" className="danger">Couldn’t stop clipboard recording. Try again.</p>}
       <p className="details">Turn off features you don’t use. Hidden pages still open with Ctrl+K.</p>
       {cacheError && <p role="alert" className="danger">The scan cache could not be released. Restart Glance to clear it.</p>}
       {error && <p role="alert" className="danger">Changes apply only to this window. Settings could not be saved.</p>}

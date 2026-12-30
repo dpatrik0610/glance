@@ -1,3 +1,4 @@
+import { uptime } from "./format";
 import { usePages } from "../layout/PageSettings";
 import { Activity, lazy, Suspense, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -12,10 +13,6 @@ import { useSystem } from "./useSystem";
 
 const NetworkPage = lazy(() => import("../network/NetworkPage"));
 const DiskPage = lazy(() => import("../disk/DiskPage"));
-
-function uptime(seconds: number) {
-  return Math.floor(seconds / 3600) + " h " + Math.floor(seconds / 60) % 60 + " min";
-}
 
 export function System({ page, visible }: { page: MonitorPage; visible: boolean }) {
   const { enabled } = usePages();

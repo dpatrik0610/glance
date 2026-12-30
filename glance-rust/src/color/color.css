@@ -1,0 +1,41 @@
+.color-tool {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+  gap: 24px 36px;
+  max-width: 990px;
+  margin: 8px auto;
+  container-type: inline-size;
+}
+.color-tool h2 { margin-bottom: 8px; }
+.color-tool h2:not(:first-child) { margin-top: 16px; }
+.color-tool p { font-size: 14px; color: var(--muted); margin: 8px 0; }
+.color-tool .color-wheel { width: 46%; }
+.color-tool .color-wheel-controls { gap: 10px; }
+.color-tool .color-wheel-controls label { display: grid; grid-template-columns: 1fr; gap: 4px; font-size: 14px; }
+.color-tool .color-wheel-preview { display: none; }
+.color-entry { display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; }
+.color-entry input { border-radius: 8px; background: var(--card); border: 1px solid var(--border); }
+.color-entry input[type=color] { width: 50px; height: 40px; padding: 0; cursor: pointer; overflow: hidden; }
+.color-entry input::-webkit-color-swatch-wrapper { padding: 0; }
+.color-entry input::-webkit-color-swatch { border: none; }
+.color-entry input:not([type]) { font: 16px monospace; flex: 1; min-width: 0; padding: 10px; }
+.screen-pick { width: 100%; background: var(--card); }
+.color-recent { display: flex; flex-wrap: wrap; gap: 6px; }
+.color-recent button { width: 28px; height: 28px; border-color: var(--border); }
+.color-value { width: 100%; justify-content: start; text-align: left; font-size: 14px; }
+.color-value span { width: 56px; color: var(--muted); }
+.color-value svg { margin-left: auto; opacity: 0; }
+.color-value:is(:hover, :focus-visible) svg { opacity: 1; }
+.color-contrast { display: flex; gap: 8px; font-size: 13px; }
+.color-contrast div { flex: 1; padding: 12px; border-radius: 10px; }
+.color-contrast strong { display: block; font-size: 18px; margin-bottom: 4px; }
+.color-palettes { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 16px; }
+.color-palettes > div { display: flex; flex-wrap: wrap; align-items: center; }
+.color-palettes > div > span { width: 162px; }
+.color-palettes button { display: grid; padding: 6px; color: var(--muted); font: 13px monospace; }
+.color-palettes button span { width: clamp(60px, 9cqw, 88px); height: 40px; border-radius: 8px; border: 1px solid var(--border); }
+@container (max-width: 695px) {
+  .color-tool > section { grid-column: 1 / -1; }
+  .color-tool .color-wheel { max-width: 190px; }
+  .color-palettes > div > span { width: 100%; margin-top: 12px; }
+}

@@ -1,12 +1,14 @@
 mod devices;
 pub(crate) mod network;
+pub(crate) mod notifications;
 mod performance;
+pub(crate) mod ports;
 mod process_network;
 mod processes;
 mod temperatures;
 
 use std::num::NonZeroU32;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use devices::{Adapter, Network, Volume};
@@ -76,7 +78,6 @@ struct Sampler {
     processes: Option<Processes>,
     network: Network,
     query: Option<Query>,
-    temperatures: TemperatureSampler,
     volumes: Option<(Instant, Option<Vec<Volume>>)>,
 }
 
@@ -99,7 +100,7 @@ impl Sampler {
             self.cpu = None;
         }
         if self.query.is_none() && (previous.is_none() || reset) {
-            self.query = Query::open();
+            self.query = Query::open(true);
         }
         if reset
             || self
@@ -109,12 +110,7 @@ impl Sampler {
         {
             self.volumes = Some((now, devices::volumes()));
         }
-        let mut memory = MEMORYSTATUSEX {
-            dwLength: size_of::<MEMORYSTATUSEX>() as u32,
-            ..Default::default()
-        };
-        // SAFETY: The buffer is writable, correctly sized and valid throughout the call.
-        let has_memory = unsafe { GlobalMemoryStatusEx(&mut memory) } != 0;
+        let memory = memory_status();
         // SAFETY: These queries take no pointers and ALL_PROCESSOR_GROUPS is a valid selector.
         let (uptime_ms, processors) = unsafe {
             (
@@ -145,8 +141,8 @@ impl Sampler {
         };
         Snapshot {
             cpu_percent: cpu_percent(&mut self.cpu, uptime_ms),
-            total_bytes: has_memory.then_some(memory.ullTotalPhys),
-            available_bytes: has_memory.then_some(memory.ullAvailPhys),
+            total_bytes: memory.as_ref().map(|m| m.ullTotalPhys),
+            available_bytes: memory.map(|m| m.ullAvailPhys),
             uptime_seconds: uptime_ms / 1000,
             logical_processors: NonZeroU32::new(processors),
             adapters: self.network.sample(interval),
@@ -156,8 +152,117 @@ impl Sampler {
                 .and_then(|(_, volumes)| volumes.clone()),
             processes,
             performance,
-            temperatures: self.temperatures.sample(now),
+            temperatures: read_temperatures(),
         }
+    }
+}
+
+fn read_temperatures() -> Temperatures {
+    static SENSOR: Mutex<Option<TemperatureSampler>> = Mutex::new(None);
+    SENSOR
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_with(TemperatureSampler::default)
+        .sample(Instant::now())
+}
+
+fn memory_status() -> Option<MEMORYSTATUSEX> {
+    let mut memory = MEMORYSTATUSEX {
+        dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: The buffer is writable and sized for GlobalMemoryStatusEx.
+    (unsafe { GlobalMemoryStatusEx(&mut memory) } != 0).then_some(memory)
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct IslandStats {
+    cpu: Option<f64>,
+    logical_processors: Option<NonZeroU32>,
+    uptime_seconds: Option<u64>,
+    memory: Option<u32>,
+    total_bytes: Option<u64>,
+    available_bytes: Option<u64>,
+    gpu: Option<f64>,
+    dedicated_gpu_bytes: Option<f64>,
+    adapters: Option<Vec<Adapter>>,
+}
+
+#[derive(Default)]
+struct IslandCounters {
+    cpu: Option<CpuTimes>,
+    network: Network,
+    query: Option<Query>,
+    last: Option<Instant>,
+}
+
+// Detach immediately on window teardown, even during a blocking PDH collection.
+static ISLAND: Mutex<Option<Arc<Mutex<IslandCounters>>>> = Mutex::new(None);
+
+pub(crate) fn stop_island_stats() {
+    ISLAND.lock().unwrap_or_else(|e| e.into_inner()).take();
+}
+
+#[tauri::command]
+pub(crate) async fn island_stats(system: bool, network: bool) -> Result<IslandStats, String> {
+    if !system && !network {
+        stop_island_stats();
+        return Ok(IslandStats::default());
+    }
+    let counters = ISLAND
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_default()
+        .clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut counters = counters.lock().map_err(|_| "Island sampler unavailable")?;
+        Ok(counters.sample(system, network))
+    })
+    .await
+    .map_err(|_| "Island sampler stopped".to_owned())?
+}
+
+impl IslandCounters {
+    fn sample(&mut self, system: bool, network: bool) -> IslandStats {
+        let mut stats = IslandStats::default();
+        let now = Instant::now();
+        let elapsed = self
+            .last
+            .replace(now)
+            .map(|t| now.duration_since(t).as_secs_f64())
+            .filter(|s| (0.01..=10.).contains(s));
+        if system {
+            // SAFETY: These queries take no pointers and ALL_PROCESSOR_GROUPS is a valid selector.
+            let uptime = unsafe { GetTickCount64() };
+            stats.logical_processors =
+                NonZeroU32::new(unsafe { GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) });
+            stats.uptime_seconds = Some(uptime / 1000);
+            stats.cpu = cpu_percent(&mut self.cpu, uptime);
+            if let Some(memory) = memory_status() {
+                stats.memory = Some(memory.dwMemoryLoad);
+                stats.total_bytes = Some(memory.ullTotalPhys);
+                stats.available_bytes = Some(memory.ullAvailPhys);
+            }
+            let continuous = elapsed.is_some() && self.query.is_some();
+            if self.query.is_none() {
+                self.query = Query::open(false);
+            }
+            if let Some(query) = &mut self.query {
+                let performance = query.sample(continuous, false);
+                stats.gpu = performance.gpu_percent;
+                stats.dedicated_gpu_bytes = performance.dedicated_gpu_bytes;
+            }
+        } else {
+            self.query = None;
+            self.cpu = None;
+        }
+        if network {
+            stats.adapters = self.network.sample(elapsed);
+        } else {
+            self.network = Network::default();
+        }
+        stats
     }
 }
 
@@ -217,6 +322,18 @@ mod tests {
         total: 400,
         idle: 100,
     };
+
+    #[test]
+    fn island_discards_system_baselines_in_network_only_mode() {
+        let mut counters = IslandCounters::default();
+        let first = counters.sample(true, false);
+        assert!(first.cpu.is_none() && first.gpu.is_none());
+        assert!(first.total_bytes.is_some() && first.logical_processors.is_some());
+        assert!(first.adapters.is_none());
+        let network = counters.sample(false, true);
+        assert!(network.memory.is_none() && network.dedicated_gpu_bytes.is_none());
+        assert!(counters.query.is_none() && counters.cpu.is_none());
+    }
 
     #[test]
     fn windows_reports_physical_memory() {

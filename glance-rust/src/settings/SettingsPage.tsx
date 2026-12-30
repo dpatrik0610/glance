@@ -1,6 +1,9 @@
+import { Dialog } from "../components/Dialog";
 import { isTauri } from "@tauri-apps/api/core";
 import { GeneralSettings } from "./GeneralSettings";
-import { PageSettings } from "../layout/PageSettings";
+import { MoneySettings } from "../money/MoneySettings";
+import type { MoneyState } from "../money/useMoney";
+import { PageSettings, usePages } from "../layout/PageSettings";
 import { useState } from "react";
 import { Icon } from "../Icon";
 import { Page } from "../layout/Page";
@@ -23,13 +26,17 @@ function Preview({ colors }: Theme) {
 }
 
 function SettingsOutline() {
+  const { enabled } = usePages();
   return (
     <nav className="settings-outline" aria-label="Settings groups">
       <strong><Icon name="settings" />General</strong>
       {isTauri() && <a href="#settings-windows">Windows</a>}
+      {isTauri() && <a href="#settings-island">Top bar</a>}
+      {isTauri() && <a href="#settings-notifications">Notifications</a>}
       <a href="#settings-monitoring">Monitoring</a>
       <a href="#settings-window">Window</a>
       <a href="#settings-terminal">Terminal</a>
+      {enabled("money") && <a href="#settings-money">Money</a>}
       <strong><Icon name="palette" />Appearance</strong>
       <a href="#settings-colors">Color theme</a>
       <a href="#settings-custom">Custom themes</a>
@@ -39,7 +46,8 @@ function SettingsOutline() {
   );
 }
 
-export function SettingsPage({ themes, active, selectTheme, importTheme, removeTheme }: ReturnType<typeof useThemes>) {
+export function SettingsPage({ themes, active, selectTheme, importTheme, removeTheme, money }: ReturnType<typeof useThemes> & { money: MoneyState }) {
+  const { enabled } = usePages();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [paletteError, setPaletteError] = useState<string | null>(null);
@@ -51,7 +59,8 @@ export function SettingsPage({ themes, active, selectTheme, importTheme, removeT
       <div className="settings-layout">
         <SettingsOutline />
         <div className="settings-groups">
-          <GeneralSettings />
+          <GeneralSettings themes={themes} />
+          {enabled("money") && <MoneySettings {...money} />}
           <section id="settings-colors" tabIndex={-1}>
             <h2>Color theme</h2>
             <div className="palettes">
@@ -67,11 +76,14 @@ export function SettingsPage({ themes, active, selectTheme, importTheme, removeT
             </div>
             {!isBuiltIn(active.name) && (
               <div className="actions">
-                {confirm && <button onClick={() => setConfirm(false)}>Cancel</button>}
-                <button className="danger" onClick={() => {
-                  if (confirm) setPaletteError(removeTheme(active.name));
-                  setConfirm(!confirm);
-                }}>{confirm ? "Confirm removal" : "Remove " + active.name}</button>
+                <button className="danger" onClick={() => setConfirm(true)}>Remove {active.name}</button>
+                {confirm && <Dialog label="Color theme" title={`Remove “${active.name}”?`} action="Remove"
+                  onClose={() => setConfirm(false)} onConfirm={() => {
+                    setConfirm(false);
+                    setPaletteError(removeTheme(active.name));
+                  }}>
+                  You’ll need the original JSON to add this theme again.
+                </Dialog>}
               </div>
             )}
             {paletteError && <p role="alert" className="danger">{paletteError}</p>}

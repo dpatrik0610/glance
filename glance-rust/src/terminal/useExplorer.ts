@@ -2,11 +2,19 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useEffectEvent, useState } from "react";
 
+export interface TerminalRequest {
+  directory: string;
+  command?: string;
+  name?: string;
+}
+
+export type OpenTerminal = (request: TerminalRequest) => void;
+
 export function useExplorer(enabled: boolean, showCli: () => void) {
-  const [folders, setFolders] = useState<string[]>([]);
+  const [folders, setFolders] = useState<TerminalRequest[]>([]);
   const receive = useEffectEvent((paths: string[]) => {
     if (!paths.length || !enabled) return;
-    setFolders(current => [...current, ...paths]);
+    setFolders(current => [...current, ...paths.map(directory => ({ directory }))]);
     showCli();
   });
 
@@ -34,5 +42,11 @@ export function useExplorer(enabled: boolean, showCli: () => void) {
     };
   }, []);
 
-  return { folders, consumed: (count: number) => setFolders(current => current.slice(count)) };
+  const open: OpenTerminal = request => {
+    if (!enabled) return;
+    setFolders(current => [...current, request]);
+    showCli();
+  };
+
+  return { open, folders, consumed: (count: number) => setFolders(current => current.slice(count)) };
 }

@@ -16,3 +16,7 @@ export function percent(value: number | null | undefined, digits = 0) {
 export function temperature(celsius: number, fahrenheit: boolean) {
   return fahrenheit ? Math.round(celsius * 9 / 5 + 32) + " °F" : Math.round(celsius) + " °C";
 }
+
+export function uptime(seconds: number) {
+  return Math.floor(seconds / 3600) + " h " + Math.floor(seconds / 60) % 60 + " min";
+}

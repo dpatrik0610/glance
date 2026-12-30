@@ -1,3 +1,4 @@
+pub(crate) mod island;
 pub(crate) mod shortcut;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,6 +49,14 @@ pub(crate) fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
     };
 
+    if tray_ready {
+        island::setup(app.handle());
+    }
+    crate::clipboard::setup(app.handle());
+    crate::system::notifications::setup(app);
+    crate::timers::setup(app);
+    crate::reminders::setup(app);
+    crate::developer::monitor_cloudflare(app.handle().clone());
     if !tray_ready || !has_flag("--tray") {
         open_window(app.handle(), tray_ready)?;
     }
@@ -63,6 +72,7 @@ fn open_window(app: &AppHandle, tray_ready: bool) -> tauri::Result<()> {
         .find(|w| w.label == "main")
         .ok_or(tauri::Error::WindowNotFound)?;
     let window = WebviewWindowBuilder::from_config(app, config)?.build()?;
+    crate::compare::listen_for_drops(&window)?;
     if let Err(error) = size_startup_window(
         &window,
         LogicalSize::new(

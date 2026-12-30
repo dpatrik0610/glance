@@ -12,7 +12,7 @@ use windows_sys::Win32::System::Performance::{
 #[serde(rename_all = "camelCase")]
 pub(super) struct Performance {
     pub(super) gpu_percent: Option<f64>,
-    dedicated_gpu_bytes: Option<f64>,
+    pub(super) dedicated_gpu_bytes: Option<f64>,
     disk_read_bytes_per_second: Option<f64>,
     disk_write_bytes_per_second: Option<f64>,
 }
@@ -38,7 +38,7 @@ impl Drop for Query {
 }
 
 impl Query {
-    pub(super) fn open() -> Option<Self> {
+    pub(super) fn open(include_disk: bool) -> Option<Self> {
         let mut handle = ptr::null_mut();
         // SAFETY: A null data source selects real-time counters and handle is writable.
         if unsafe { PdhOpenQueryW(ptr::null(), 0, &mut handle) } != 0 {
@@ -54,12 +54,19 @@ impl Query {
                 ptr::null_mut()
             }
         };
+        let disk = |path| {
+            if include_disk {
+                add(path)
+            } else {
+                ptr::null_mut()
+            }
+        };
         Some(Self {
             handle,
             gpu: add(r"\GPU Engine(*)\Utilization Percentage"),
             dedicated: add(r"\GPU Adapter Memory(*)\Dedicated Usage"),
-            disk_read: add(r"\PhysicalDisk(_Total)\Disk Read Bytes/sec"),
-            disk_write: add(r"\PhysicalDisk(_Total)\Disk Write Bytes/sec"),
+            disk_read: disk(r"\PhysicalDisk(_Total)\Disk Read Bytes/sec"),
+            disk_write: disk(r"\PhysicalDisk(_Total)\Disk Write Bytes/sec"),
             buffer: Vec::new(),
             gpu_processes: HashMap::new(),
         })

@@ -1,5 +1,7 @@
+import { copyText } from "../components/CopyFeedback";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
+import { useContextMenu } from "../components/ContextMenu";
 import { Icon } from "../Icon";
 import { folderStorageKey, loadFolders } from "./folders";
 
@@ -9,6 +11,8 @@ export function FolderPanel({ open, full, onOpen, onClose }: {
   onOpen: (directory: string) => void;
   onClose: () => void;
 }) {
+  const menu = useContextMenu<string>();
+  const path = menu.target;
   const [folders, setFolders] = useState(loadFolders);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
@@ -77,11 +81,11 @@ export function FolderPanel({ open, full, onOpen, onClose }: {
       )}
       {error && <p className="cli-menu-error danger" role="alert">{error}</p>}
       <ul className="cli-folders" aria-label="Starting folders">
-        <li><button type="button" disabled={full} onClick={() => onOpen("")}>
+        <li onContextMenu={event => menu.show(event, "")}><button type="button" disabled={full} onClick={() => onOpen("")}>
           <Icon name="folder" /><span>Home</span>
         </button></li>
         {folders.map(path => (
-          <li key={path}>
+          <li key={path} onContextMenu={event => menu.show(event, path)}>
             <button type="button" disabled={full} title={path} onClick={() => onOpen(path)}>
               <Icon name="folder" /><span>{path}</span>
             </button>
@@ -90,6 +94,15 @@ export function FolderPanel({ open, full, onOpen, onClose }: {
           </li>
         ))}
       </ul>
+      {open && path !== undefined && menu.render("Folder actions", <>
+        <button disabled={full} onClick={() => onOpen(path)}><Icon name="terminal" />Open terminal here</button>
+        {path ? <>
+          <button onClick={() => copyText(path)}>
+            <Icon name="copy" />Copy path</button>
+          <hr />
+          <button className="danger" onClick={() => remove(path)}><Icon name="close" />Remove saved folder</button>
+        </> : <button disabled={adding} onClick={() => { setAdding(true); setError(""); }}><Icon name="plus" />Add folder</button>}
+      </>)}
     </aside>
   );
 }

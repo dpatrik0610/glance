@@ -1,3 +1,4 @@
+import { Dialog } from "../components/Dialog";
 import { usePages } from "../layout/PageSettings";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
@@ -105,18 +106,15 @@ function CleanConfirmation({ items, onClose, onConfirm }: {
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  const total = items.reduce((sum, item) => sum + item.bytes, 0);
   return (
-    <dialog ref={dialog} className="clean-dialog" aria-labelledby="clean-confirm-title" onClose={onClose}>
-      <h2 id="clean-confirm-title">Confirm cleanup</h2>
-      <p>The measured files in these categories will be permanently deleted.</p>
-      <ul>{items.map(item => <li key={item.id}><span>{item.name}</span><strong>{bytes(item.bytes)}</strong></li>)}</ul>
-      <form method="dialog" className="clean-actions">
-        <button type="submit" className="action" autoFocus>Cancel</button>
-        <button type="button" className="clean-primary" onClick={onConfirm}>Clean</button>
-      </form>
-    </dialog>
+    <Dialog label="Clean" title={`Delete ${bytes(total)} for good?`} action="Clean"
+      onClose={onClose} onConfirm={onConfirm}>
+      The measured files in these categories will be permanently deleted.
+      <ul className="clean-confirm-list">{items.map(item => (
+        <li key={item.id}><span>{item.name}</span><strong>{bytes(item.bytes)}</strong></li>
+      ))}</ul>
+    </Dialog>
   );
 }
 

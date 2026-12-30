@@ -1,12 +1,24 @@
 mod analysis;
+mod clipboard;
+mod compare;
 mod desktop;
+mod developer;
 mod disk_clean;
 mod disk_scan;
+mod maps;
+mod media;
+mod money;
+mod notes;
+mod process_control;
 mod registration;
+mod reminders;
+mod secret;
 mod speed;
 mod startup;
+mod stocks;
 mod system;
 mod terminal;
+mod timers;
 
 use tauri::{Emitter, Manager};
 
@@ -25,17 +37,60 @@ pub fn run() -> tauri::Result<()> {
             }
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .manage(clipboard::History::default())
+        .manage(media::Watch::default())
         .manage(terminal::Sessions::default())
         .manage(disk_scan::Scans::default())
+        .manage(compare::Folders::default())
         .setup(|app| {
             app.state::<terminal::Sessions>()
                 .queue_cli(std::env::args_os().map(|arg| arg.to_string_lossy().into_owned()));
             desktop::setup(app)
         })
-        .on_page_load(terminal::page_load)
+        .on_page_load(|view, payload| {
+            terminal::page_load(view, payload);
+            if view.label() == "main" && payload.event() == tauri::webview::PageLoadEvent::Started {
+                let _ = view.run_on_main_thread(maps::close);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            desktop::island::top_bar,
+            desktop::island::island_layout,
+            desktop::island::island_open,
+            desktop::island::island_lyrics,
+            system::island_stats,
             desktop::shortcut::shortcut_status,
+            maps::map_layout,
+            media::media_watch,
+            media::media_stop,
+            media::media_control,
+            money::money_load,
+            money::money_save,
+            reminders::bill_reminders,
+            stocks::stock_quote,
+            system::notifications::notifications,
+            timers::timer_action,
+            timers::timer_alert,
+            timers::timer_open,
+            secret::copy_secret,
+            developer::git_repos,
+            developer::git_details,
+            developer::developer_open,
+            developer::docker,
+            developer::cloudflare,
+            clipboard::clipboard_mode,
+            clipboard::clipboard_list,
+            clipboard::clipboard_read,
+            clipboard::clipboard_remove,
+            compare::compare_pick,
+            compare::compare_folders,
+            compare::compare_clear,
+            compare::compare_reveal,
+            compare::compare_read,
             desktop::shortcut::shortcut_set,
+            notes::legacy_notes,
+            notes::sync_stickies,
+            notes::reveal_sticky,
             registration::registration_status,
             registration::registration_set,
             terminal::terminal_requests,
@@ -64,6 +119,9 @@ pub fn run() -> tauri::Result<()> {
             system::network::network_dns,
             system::system_snapshot,
             system::process_details,
+            system::ports::listening_ports,
+            system::ports::stop_listener,
+            system::ports::open_port,
             terminal::terminal_open,
             terminal::terminal_validate_directory,
             terminal::terminal_read,
@@ -71,5 +129,18 @@ pub fn run() -> tauri::Result<()> {
             terminal::terminal_resize,
             terminal::terminal_close,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())?
+        .run(|app, event| {
+            // In tray-only mode a timer alert can be the last window.
+            if let tauri::RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+                && app
+                    .try_state::<tauri::menu::MenuItem<tauri::Wry>>()
+                    .is_some()
+            {
+                api.prevent_exit();
+            }
+        });
+    Ok(())
 }

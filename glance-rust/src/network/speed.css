@@ -69,7 +69,7 @@
 }
 .speed-results > div { display: grid; grid-template-rows: auto auto 22px; align-items: center; }
 .speed-results strong { font-size: clamp(15px, 6.3cqw, 21px); font-weight: 600; color: var(--text); }
-.speed-test .network-spark { height: 22px; }
+.speed-test .sparkline { height: 22px; }
 @media (prefers-reduced-motion: no-preference) {
   .speed-gauge button { transition: scale .2s, opacity .3s; }
   .speed-gauge button:enabled::before, .speed-gauge button:enabled::after { animation: speed-sonar 2.6s linear infinite; }

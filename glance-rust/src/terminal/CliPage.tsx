@@ -1,5 +1,7 @@
 import { usePages } from "../layout/PageSettings";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useContextMenu } from "../components/ContextMenu";
+import { dragTab } from "./dragTab";
 import { Icon } from "../Icon";
 import { Page, PageTabs, type PageTab } from "../layout/Page";
 import type { Theme } from "../themes/theme";
@@ -7,7 +9,7 @@ import { TerminalPane, type ScrollEdge, type ShellProfile, type TerminalScroll }
 import { FolderPanel } from "./FolderPanel";
 import { TerminalMenu } from "./TerminalMenu";
 import { TabSettings, type TabAppearance } from "./TabSettings";
-import type { useExplorer } from "./useExplorer";
+import type { TerminalRequest, useExplorer } from "./useExplorer";
 import "./cli.css";
 
 const profiles = {
@@ -18,6 +20,7 @@ const profiles = {
 interface SessionTab extends PageTab<string>, TabAppearance {
   profile: ShellProfile;
   directory: string;
+  command?: string;
 }
 
 export default function CliPage({ visible, theme, explorer }: {
@@ -35,17 +38,21 @@ export default function CliPage({ visible, theme, explorer }: {
   const sequence = useRef(0);
   const newTab = useRef<HTMLButtonElement>(null);
   const activeTerminal = useRef<TerminalScroll>(null);
+  const menu = useContextMenu<string>();
+  const menuTab = tabs.find(tab => tab.id === menu.target);
   const editedTab = tabs.find(tab => tab.id === editing);
   const { setCliOpen } = usePages();
   const [overflow, setOverflow] = useState(false);
   const remaining = 8 - tabs.length;
   const full = remaining === 0;
-  const handled = useRef<string[]>([]);
+  const handled = useRef<TerminalRequest[]>([]);
 
-  const openFolders = useEffectEvent((folders: string[]) => {
+  const openFolders = useEffectEvent((folders: TerminalRequest[]) => {
     if (!folders.length || handled.current === folders) return;
     handled.current = folders;
-    for (const folder of folders.slice(0, remaining)) openTab(folder);
+    for (const { directory, name, command } of folders.slice(0, remaining)) {
+      openTab(directory, command ? "powerShell" : profile, { name }, command);
+    }
     setOverflow(folders.length > remaining);
     explorer.consumed(folders.length);
   });
@@ -57,13 +64,13 @@ export default function CliPage({ visible, theme, explorer }: {
     }
   }, [selected, visible]);
 
-  function openTab(directory = "", shell = profile, appearance: TabAppearance = {}) {
+  function openTab(directory = "", shell = profile, appearance: TabAppearance = {}, command?: string) {
     if (full) return;
     setCliOpen(true);
     const number = ++sequence.current;
     const id = "cli-session-" + number;
     setTabs(current => [...current, {
-      id, profile: shell, directory, label: `${profiles[shell]} ${number}`, icon: "terminal", ...appearance,
+      id, profile: shell, directory, command, label: `${profiles[shell]} ${number}`, icon: "terminal", ...appearance,
     }]);
     setSelected(id);
     setFindOpen(false);
@@ -71,6 +78,16 @@ export default function CliPage({ visible, theme, explorer }: {
 
   function updateTab(id: string, appearance: TabAppearance) {
     setTabs(current => current.map(tab => tab.id === id ? { ...tab, ...appearance } : tab));
+  }
+
+  function moveTab(id: string, index: number) {
+    setTabs(current => {
+      const from = current.findIndex(tab => tab.id === id);
+      if (from < 0 || from === index) return current;
+      const next = [...current];
+      next.splice(index, 0, ...next.splice(from, 1));
+      return next;
+    });
   }
 
   function closeTab(id: string) {
@@ -122,7 +139,8 @@ export default function CliPage({ visible, theme, explorer }: {
               label: tab.name ?? tab.label,
               title: `${tab.name ?? tab.label} · ${tab.directory || "Home"}`,
             }))}
-            onSelect={setSelected} onClose={closeTab} onEdit={setEditing} />}
+            onSelect={setSelected} onClose={closeTab} onEdit={setEditing} onMenu={menu.show}
+            onDragTab={(event, id) => dragTab(event, index => moveTab(id, index))} />}
           <div className="cli-actions">
             <button type="button" ref={newTab} onClick={() => openTab()}
               disabled={full} title={full ? "Terminal tab limit reached" : "New tab (Ctrl+Shift+T)"}>
@@ -147,17 +165,25 @@ export default function CliPage({ visible, theme, explorer }: {
           {tabs.length === 0 && <p className="cli-empty">Open a tab to start a shell.</p>}
           {tabs.map(tab => (
             <TerminalPane key={tab.id} tab={tab.id} active={selected === tab.id} profile={tab.profile}
-              directory={tab.directory} theme={theme} findOpen={findOpen && selected === tab.id}
+              directory={tab.directory} command={tab.command} theme={theme} findOpen={findOpen && selected === tab.id}
               onCloseFind={() => setFindOpen(false)} ref={selected === tab.id ? activeTerminal : undefined} />
           ))}
           <FolderPanel open={foldersOpen} full={full} onOpen={openTab}
             onClose={() => { setFoldersOpen(false); folderToggle.current?.focus(); }} />
         </div>
       </section>
+      {visible && menuTab && menu.render("Terminal tab", <>
+        <button onClick={() => setEditing(menuTab.id)}><Icon name="palette" />Rename &amp; color</button>
+        <button disabled={full} title={full ? "Terminal tab limit reached" : "Start a shell in the same starting folder"}
+          onClick={() => openTab(menuTab.directory, menuTab.profile, { name: menuTab.name, color: menuTab.color })}>
+          <Icon name="copy" />Duplicate tab
+        </button>
+        <hr />
+        <button className="danger" onClick={() => closeTab(menuTab.id)}><Icon name="close" />Close tab</button>
+      </>)}
       {visible && editedTab && (
         <TabSettings key={editedTab.id} appearance={editedTab} defaultName={editedTab.label} accent={theme.accent}
-          onDismiss={() => setEditing("")} onSave={appearance => updateTab(editedTab.id, appearance)}
-          onDuplicate={full ? undefined : appearance => openTab(editedTab.directory, editedTab.profile, appearance)} />
+          onDismiss={() => setEditing("")} onSave={appearance => updateTab(editedTab.id, appearance)} />
       )}
     </Page>
   );

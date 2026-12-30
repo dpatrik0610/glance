@@ -1,0 +1,27 @@
+.weather-page { max-width: 1080px; margin: auto; font-variant-numeric: tabular-nums; }
+.weather-page header, .city-search form, .weather-page footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.weather-page header h2 { font-size: 21px; margin-right: auto; }
+.weather-page header, .weather-page .conditions { padding: 8px 0 16px; }
+.weather-page .conditions { padding-block: 20px; }
+.city-search { display: grid; gap: 6px; margin: 12px 0 24px; }
+.city-search input { background: var(--card); padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; flex: 1; }
+.city-search > button { justify-content: start; }
+.weather-page > h2 { padding: 16px 0 8px; border-top: 1px solid var(--border); }
+.weather-hours { display: grid; grid-template-columns: repeat(24, minmax(36px, 1fr)); overflow-x: auto; text-align: center; padding-bottom: 14px; font-size: 13px; color: var(--muted); }
+.weather-hours > div { border-radius: 7px; padding: 5px 0; }
+.weather-hours > div:hover, .weather-day:hover { background: var(--card); }
+.weather-hours > div > div { height: 94px; display: flex; flex-direction: column; justify-content: end; align-items: center; color: var(--text); }
+.weather-hours i { width: 10px; border-radius: 8px; margin: 3px 0; background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.weather-hours > div:first-child i, .weather-hours > div:hover i { background: var(--accent); }
+.weather-page small { display: block; min-height: 18px; color: var(--accent); font-size: 12px; }
+.weather-day { display: grid; align-items: center; grid-template-columns: 58px 25px 116px 40px 42px 1fr 42px; gap: 10px; padding: 8px 0; border-radius: 6px; }
+.weather-day span, .weather-page footer, .city-search p { color: var(--muted); }
+.weather-day span:last-of-type { text-align: right; }
+.weather-day div { position: relative; background: var(--track); height: 5px; border-radius: 5px; }
+.weather-day div i { position: absolute; min-width: 3px; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent), var(--accent)); border-radius: inherit; }
+.weather-page footer { margin-top: 18px; font-size: 13px; justify-content: space-between; }
+@media (max-width: 800px) {
+  .weather-day { grid-template-columns: 50px 24px 32px 38px 1fr 38px; gap: 5px; }
+  .weather-day span:first-of-type { display: none; }
+  .weather-page .conditions dl { gap: 8px; width: 100%; }
+}

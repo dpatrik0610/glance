@@ -1,8 +1,9 @@
+import { copyText } from "../components/CopyFeedback";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { memo, useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 
-export const PublicIp = memo(function PublicIp({ network, copy }: { network: string; copy: (text: string) => void }) {
+export const PublicIp = memo(function PublicIp({ network }: { network: string }) {
   const [result, setResult] = useState<{ ip: string; where: string } | null>();
   const [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -31,7 +32,7 @@ export const PublicIp = memo(function PublicIp({ network, copy }: { network: str
   return (
     <footer className="network-ip">
       <span className="details">Public IP</span>
-      {result ? <button className="network-copy" title={"Copy " + result.ip} onClick={() => copy(result.ip)}>
+      {result ? <button className="network-copy" title={"Copy " + result.ip} onClick={() => copyText(result.ip)}>
         <span>{result.ip}</span><Icon name="copy" />
       </button> : <span>{result === null ? "offline" : "…"}</span>}
       <button title="Look up again" aria-label="Look up public IP again" disabled={loading || !network}

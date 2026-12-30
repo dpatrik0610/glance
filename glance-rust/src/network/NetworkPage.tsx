@@ -1,18 +1,18 @@
+import { copyText } from "../components/CopyFeedback";
 import { isTauri } from "@tauri-apps/api/core";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { bytes } from "../system/format";
 import type { Snapshot } from "../system/useSystem";
 import { connectionsMatching, latencyStats, traffic, type Adapter, type Connection } from "./metrics";
-import { Spark } from "./Spark";
+import { Spark } from "../components/Spark";
 import { SpeedTest } from "./SpeedTest";
 import { usePoll } from "./usePoll";
 import "./network.css";
 
-type Copy = (text: string) => void;
 type Counters = Snapshot["adapters"] | undefined;
 
-function CopyValue({ value, copy }: { value: string; copy: Copy }) {
-  return <button className="network-copy" title={"Copy " + value} onClick={() => copy(value)}>{value}</button>;
+function CopyValue({ value }: { value: string }) {
+  return <button className="network-copy" title={"Copy " + value} onClick={() => copyText(value)}>{value}</button>;
 }
 
 function rate(value: number) { return bytes(value, true); }
@@ -85,7 +85,7 @@ function Diagnostics({ ping }: { ping?: Ping }) {
   );
 }
 
-const Connections = memo(function Connections({ copy }: { copy: Copy }) {
+const Connections = memo(function Connections() {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Connection[] | null>();
   usePoll<Connection[]>("network_connections", 3000, setRows);
@@ -104,7 +104,7 @@ const Connections = memo(function Connections({ copy }: { copy: Copy }) {
           <tbody>{filtered.map(({ process, pid, remote, port }, i) => (
             <tr key={i}>
               <td title={process + " · PID " + pid}>{process}</td>
-              <td><CopyValue value={remote} copy={copy} /></td>
+              <td><CopyValue value={remote} /></td>
               <td>{port}</td>
             </tr>
           ))}</tbody>
@@ -116,7 +116,7 @@ const Connections = memo(function Connections({ copy }: { copy: Copy }) {
   );
 });
 
-const Adapters = memo(function Adapters({ items, copy }: { items?: Adapter[] | null; copy: Copy }) {
+const Adapters = memo(function Adapters({ items }: { items?: Adapter[] | null }) {
   return (
     <section className="network-panel network-adapters">
       <h2>Adapters</h2>
@@ -128,7 +128,7 @@ const Adapters = memo(function Adapters({ items, copy }: { items?: Adapter[] | n
             <dl>{fields.map(({ label, values }) => (
               <div key={label}>
                 <dt className="details">{label}</dt>
-                <dd>{values.map(value => <CopyValue key={value} value={value} copy={copy} />)}</dd>
+                <dd>{values.map(value => <CopyValue key={value} value={value} />)}</dd>
               </div>
             ))}</dl>
           </article>
@@ -148,25 +148,12 @@ export default function NetworkPage({ adapters }: { adapters: Counters }) {
   });
   const latest = pings[pings.length - 1];
   const [items, setItems] = useState<Adapter[] | null>();
-  const [notice, setNotice] = useState<{ text: string }>();
   usePoll<Adapter[]>("network_adapters", 10_000, next => {
     setItems(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
   });
   const network = useMemo(() => items === undefined ? "" :
     JSON.stringify(items?.map(({ id, fields }) => [id, fields]) ?? []), [items]);
-  const copy = useCallback(async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setNotice({ text: "Copied " + value });
-    } catch {
-      setNotice({ text: "Clipboard busy, try again" });
-    }
-  }, []);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(undefined), 1600);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+
 
   return (
     <div className="network-page">
@@ -177,13 +164,12 @@ export default function NetworkPage({ adapters }: { adapters: Counters }) {
       </div>
       <div className="network-body">
         <div className="network-links">
-          <Adapters items={items} copy={copy} />
+          <Adapters items={items} />
           <Diagnostics ping={latest} />
         </div>
-        <SpeedTest network={network} copy={copy} />
-        <Connections copy={copy} />
+        <SpeedTest network={network} />
+        <Connections />
       </div>
-      {notice && <span className="network-toast" role="status">{notice.text}</span>}
     </div>
   );
 }

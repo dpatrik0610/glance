@@ -6,9 +6,40 @@ export const monitorPages = [
   { id: "disk", label: "Disk", icon: "disk" },
 ] as const;
 
-export const developerPages = [{ id: "cli", label: "CLI", icon: "terminal" }] as const;
+export const lifePages = [
+  { id: "money", label: "Money", icon: "money" },
+  { id: "weather", label: "Weather", icon: "weather" },
+  { id: "music", label: "Now Playing", icon: "music" },
+] as const;
+export const googlePages = [
+  { id: "maps", label: "Maps", icon: "maps" },
+] as const;
+export const moneyTabs = [
+  { id: "money-budget", label: "Budget", icon: "money" },
+  { id: "money-bills", label: "Bills", icon: "receipt" },
+  { id: "money-exchange", label: "Exchange", icon: "exchange" },
+  { id: "money-stocks", label: "Stocks", icon: "stocks" },
+] as const;
+export type MoneyTab = typeof moneyTabs[number]["id"];
+export const toolPages = [
+  { id: "notes", label: "Notes", icon: "notes" },
+  { id: "tasks", label: "Tasks", icon: "check" },
+  { id: "clipboard", label: "Clipboard", icon: "clipboard" },
+  { id: "timer", label: "Timer", icon: "timer" },
+  { id: "color", label: "Color", icon: "palette" },
+  { id: "compare", label: "Compare", icon: "compare" },
+  { id: "password", label: "Password", icon: "key" },
+] as const;
+export const developerPages = [
+  { id: "cli", label: "CLI", icon: "terminal" },
+  { id: "git", label: "Git", icon: "git" },
+  { id: "docker", label: "Docker", icon: "docker" },
+  { id: "cloudflare", label: "Cloudflare", icon: "cloudflare" },
+  { id: "ports", label: "Ports", icon: "ports" },
+  { id: "json", label: "JSON", icon: "code" },
+] as const;
 export const settingsPage = { id: "settings", label: "Settings", icon: "settings" } as const;
-export const pages = [...monitorPages, ...developerPages, settingsPage] as const;
+export const pages = [...monitorPages, ...lifePages, ...googlePages, ...toolPages, ...developerPages, settingsPage] as const;
 
 export type MonitorPage = Exclude<typeof monitorPages[number]["id"], "analysis" | "startup">;
 export type NavigationPage = typeof pages[number];
@@ -23,12 +54,26 @@ export const diskTabs = [
   { id: "disk-scan", label: "Scan", icon: "search" },
 ] as const;
 
+export const compareTabs = [
+  { id: "compare-files", label: "Files", icon: "copy" },
+  { id: "compare-folders", label: "Folders", icon: "folder" },
+] as const;
+export const passwordTabs = [
+  { id: "password-generator", label: "Generator", icon: "key" },
+  { id: "password-hash", label: "Hash", icon: "code" },
+] as const;
 const [system, ...otherMonitors] = monitorPages;
-export const features = [system, ...systemTabs, ...otherMonitors, ...diskTabs, ...developerPages];
+export const features = [system, ...systemTabs, ...otherMonitors, ...diskTabs, ...lifePages, ...moneyTabs, ...googlePages, ...toolPages.flatMap(page =>
+  [page, ...(page.id === "compare" ? compareTabs : page.id === "password" ? passwordTabs : [])]
+), ...developerPages];
 export type FeatureId = typeof features[number]["id"];
 export const parent: Partial<Record<FeatureId, FeatureId>> = {
+  tasks: "notes",
   "system-live": "system", "system-history": "system", analysis: "system", startup: "system",
+  "money-budget": "money", "money-bills": "money", "money-exchange": "money", "money-stocks": "money",
   "disk-clean": "disk", "disk-scan": "disk",
+  "password-generator": "password", "password-hash": "password",
+  "compare-files": "compare", "compare-folders": "compare",
 };
 
 export interface Preferences {
@@ -54,9 +99,12 @@ export function pageAccess({ off, hidden }: Preferences) {
     const owner = parent[id];
     return !off.includes(id) && (!owner || !off.includes(owner));
   }
-  function available({ id }: NavigationPage) {
+  function available({ id }: Pick<NavigationPage, "id">) {
     if (id === "settings") return true;
     if (id === "system") return systemTabs.some(tab => enabled(tab.id));
+    if (id === "money") return moneyTabs.some(tab => enabled(tab.id));
+    if (id === "password") return passwordTabs.some(tab => enabled(tab.id));
+    if (id === "compare") return compareTabs.some(tab => enabled(tab.id));
     return enabled(id);
   }
   const inSidebar = (page: NavigationPage) => available(page) && !hidden.includes(page.id);

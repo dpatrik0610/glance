@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useContextMenu } from "../components/ContextMenu";
 import { Loader } from "../components/Loader";
 import { Icon } from "../Icon";
 import { Page } from "../layout/Page";
@@ -18,14 +19,15 @@ function category(item: StartupItem) {
   return "Apps";
 }
 
-function StartupRow({ item, busy, onAction }: {
+function StartupRow({ item, busy, onAction, onContextMenu }: {
   item: StartupItem;
   busy: boolean;
   onAction: (action: StartupAction) => void;
+  onContextMenu: React.MouseEventHandler<HTMLTableRowElement>;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <tr data-expanded={expanded}>
+    <tr data-expanded={expanded} onContextMenu={onContextMenu}>
       <th scope="row">
         <button className="startup-name" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
           title={`Show or hide details for ${item.name}`}>
@@ -72,6 +74,8 @@ export default function StartupPage() {
   const matches = items?.filter(item => (filter === "All" || category(item) === filter)
     && (!search || [item.name, item.command, item.kindText, item.where].some(text => text.toLowerCase().includes(search)))) ?? [];
   const rows = windows ? matches : matches.filter(item => !item.windows);
+  const menu = useContextMenu<string>();
+  const target = rows.find(item => item.id === menu.target);
   const enabled = rows.filter(item => item.enabled).length;
   const running = rows.filter(item => item.running).length;
   const missing = rows.filter(item => item.missing).length;
@@ -115,11 +119,21 @@ export default function StartupPage() {
                 <th scope="col">On</th><th scope="col">Actions</th>
               </tr></thead>
               <tbody>{rows.map(item => (
-                <StartupRow key={rowKey(item)} item={item} busy={busy} onAction={action => void run({ id: item.id, action })} />
+                <StartupRow key={rowKey(item)} item={item} busy={busy} onContextMenu={event => menu.show(event, item.id)} onAction={action => void run({ id: item.id, action })} />
               ))}</tbody>
             </table>
           </div>
         )}
+        {target && menu.render("Startup actions", <>
+          <button disabled={busy || !target.file || target.missing} onClick={() => void run({ id: target.id, action: "file" })}>
+            <Icon name="folder" />Show in Explorer</button>
+          <button disabled={busy} onClick={() => void run({ id: target.id, action: "source" })}>
+            <Icon name="inspect" />Open source</button>
+          {target.canToggle && <button disabled={busy} onClick={() => void run({ id: target.id, action: target.enabled ? "disable" : "enable" })}>
+            <Icon name="startup" />{target.enabled ? "Disable startup" : "Enable startup"}</button>}
+          {target.running && target.canStop && <button className="danger" disabled={busy}
+            onClick={() => void run({ id: target.id, action: "stop" })}><Icon name="close" />Stop…</button>}
+        </>)}
       </section>
     </Page>
   );

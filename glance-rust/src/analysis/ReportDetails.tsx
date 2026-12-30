@@ -1,3 +1,4 @@
+import { copyText } from "../components/CopyFeedback";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Loader } from "../components/Loader";
 import { readReportDetail, severityLabel, type WindowsReport } from "./reports";
@@ -7,7 +8,6 @@ const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle
 export function ReportDetails({ report, onClose }: { report: WindowsReport; onClose: () => void }) {
   const back = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState<string | null>();
-  const [copyStatus, setCopyStatus] = useState("");
 
   useLayoutEffect(() => { back.current?.focus(); }, []);
   useEffect(() => {
@@ -20,14 +20,9 @@ export function ReportDetails({ report, onClose }: { report: WindowsReport; onCl
   }, [report]);
 
   const source = `${report.channel} · ${report.provider} · Event ${report.eventId}`;
-  async function copy() {
+  function copy() {
     const text = [report.title, source, report.meaning, report.advice, message].filter(Boolean).join("\n\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyStatus("Copied.");
-    } catch {
-      setCopyStatus("Couldn’t copy the report.");
-    }
+    void copyText(text);
   }
 
   return (
@@ -58,7 +53,6 @@ export function ReportDetails({ report, onClose }: { report: WindowsReport; onCl
         </section>
         <footer>
           <button type="button" className="analysis-action" onClick={() => void copy()}>Copy report</button>
-          <span className="details" role="status">{copyStatus}</span>
         </footer>
     </div>
   );

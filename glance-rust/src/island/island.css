@@ -1,0 +1,174 @@
+body:has(.island) { overflow: hidden; }
+.island-hit:has(.island:not([data-mode=strip])) { padding-top: 8px; }
+.island {
+  --motion-ease: cubic-bezier(.18,.84,.24,1);
+  --track: color-mix(in srgb, var(--accent) 16%, transparent);
+  margin: auto;
+  width: 100%;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 18px;
+  background-image: linear-gradient(110deg, var(--track), transparent 34%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.island[data-mode=expanded] { height: 174px; }
+.island[data-mode=strip] {
+  width: 96px;
+  height: 8px;
+  border-radius: 999px;
+  background-image: none;
+}
+.island .island-strip {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline-offset: -2px;
+  background: var(--track);
+}
+.island-head, .island-panel { display: flex; align-items: center; }
+.island-head { height: 36px; padding: 0 5px; gap: 3px; touch-action: none; }
+.island button { color: var(--text); border-radius: 18px; }
+.island button:disabled { opacity: .4; }
+.island-head button { height: 28px; padding: 0 6px; color: var(--muted); }
+.island-head .island-summary { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-weight: 600; }
+.island-summary > span { display: flex; align-items: center; gap: 7px; }
+.island-summary b, .island-summary svg { color: var(--accent); }
+.island-summary b:last-of-type { color: var(--success); }
+.island-summary:not([data-panel=music], [data-panel=weather]) span span { width: 5ch; text-align: left; }
+.island-summary[data-panel=network] span span { width: 11ch; }
+.island-prev svg { transform: rotate(180deg); }
+.island-head > span { margin: auto; }
+.island-logo svg { width: 23px; }
+.island-head button:last-child svg { transform: rotate(-90deg); color: var(--muted); }
+.island-head span, .island-track > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.island-panel {
+  height: 138px;
+  margin: 0 16px;
+  padding: 10px 0;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+.island-panel strong { color: var(--text); font-weight: 600; }
+.island-reading, .island-track, .island-actions, .island-rate { display: grid; gap: 3px; }
+.island-reading strong { font-size: 26px; }
+.island-network { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.island-test { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.island-test button { min-width: 90px; }
+.island-test span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.island-test span:not([role]) { flex: 1; text-align: right; }
+.island-test button, .island-panel button[aria-pressed=true] { background: var(--track); color: var(--accent); }
+.island-rate strong { float: right; }
+.island-panel .sparkline { margin: 0; height: 56px; flex: 1; }
+.island-rate .sparkline { height: 50px; }
+.island-panel > button { padding: 6px; flex-shrink: 0; }
+.island-lyrics { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
+.island-lyrics .song-lyrics { gap: 3px; }
+.island-lyrics .song-lines { font-size: 14px; }
+.island-lyrics .song-lines button { padding: 4px; color: var(--muted); opacity: .8; }
+.island-lyrics .song-lines button[aria-current] { color: var(--accent); opacity: 1; }
+.island-lyrics footer { min-height: 16px; font-size: 11px; justify-content: start; }
+.island-lyrics footer button { font: inherit; padding: 1px 4px; }
+.island-panel img { width: 88px; height: 88px; border-radius: 13px; object-fit: cover; }
+.island-track { flex: 1; min-width: 0; }
+.island-track strong { font-size: 18px; }
+.island-play { width: 38px; height: 38px; background: var(--accent); }
+.island .island-play:hover:enabled { background: var(--accent); filter: brightness(1.1); }
+.island .island-play { color: var(--on-accent); }
+.island-panel .color-picker { flex: 1; gap: 12px; }
+.island-panel .color-wheel { width: 96px; }
+.island-actions { width: 120px; }
+.island-actions button { background: var(--track); }
+.island-summary svg { width: 16px; }
+.island-reading { width: 185px; }
+.island-actions button { padding-inline: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .island-lyrics .song-lines { scroll-behavior: smooth; }
+  .island-lyrics { animation: reveal 200ms var(--motion-ease); }
+  .island { --settle: cubic-bezier(.2,.85,.25,1.14); }
+  .island-summary > span, .island-panel {
+    translate: var(--pull, 0 0);
+    transition: translate 300ms var(--settle);
+  }
+  .island[data-pulling] :is(.island-summary > span, .island-panel) { transition: none; }
+  .island { transition: height 260ms var(--motion-ease); }
+  .island:not([data-mode=strip]) { animation: unfurl 720ms var(--motion-ease); }
+  .island-logo { animation: droplet 720ms var(--motion-ease); }
+  .island-head > :not(.island-logo) { animation: reveal 290ms 380ms both; }
+  .island-panel { animation: reveal 260ms var(--motion-ease); }
+  .island[data-slide=left] { --slide-from: 64px; }
+  .island[data-slide=right] { --slide-from: -64px; }
+  .island[data-slide] :is(.island-summary > span, .island-panel) {
+    animation: island-slide 340ms var(--settle);
+  }
+  @keyframes island-slide {
+    from { opacity: 0; transform: translateX(var(--slide-from)); }
+    55% { opacity: 1; }
+    to { transform: translateX(0); }
+  }
+  @keyframes unfurl {
+    0%, 32% { clip-path: inset(0 calc(50% - 18px) calc(100% - 36px) round 18px); }
+    100% { clip-path: inset(0 round 18px); }
+  }
+  @keyframes droplet {
+    0% { transform: translate(calc(50vw - 22px), -32px) scale(.65, 1.45); }
+    24% { transform: translate(calc(50vw - 22px), 3px) scale(1.2, .78); }
+    32% { transform: translate(calc(50vw - 22px), 0); }
+    100% { transform: translate(0); }
+  }
+  @keyframes reveal { from { opacity: 0; transform: translateY(-6px); } }
+}
+
+.lyrics-pull { position: relative; touch-action: none; }
+.lyrics-pull[data-pull] { cursor: grabbing; z-index: 1; background: var(--raised); }
+.island-panel .lyrics-pull[data-pull=ready] {
+  background: var(--accent);
+  color: var(--on-accent);
+  scale: 1.15;
+  box-shadow: 0 0 0 5px var(--track);
+}
+.lyrics-pull span { position: absolute; top: 100%; font-size: 12px; color: var(--danger); white-space: nowrap; }
+
+.lyrics-window {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 36%);
+  color: var(--muted);
+  user-select: none;
+}
+.lyrics-window header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: move;
+}
+.lyrics-window header > :not(button) { pointer-events: none; }
+.lyrics-window header img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+.lyrics-window strong { color: var(--text); font-size: 17px; }
+.lyrics-window header button { padding: 7px; border-radius: 50%; }
+.lyrics-window > :not(header) { align-self: center; }
+.lyrics-window .song-lines {
+  font-size: 20px;
+  mask-image: linear-gradient(transparent, black 10% 90%, transparent);
+}
+.lyrics-window .song-content:has(button) { padding-block: 190px; }
+.lyrics-window .song-lines p { padding: 44px 7px; }
+.lyrics-window .song-lines button { padding-block: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lyrics-pull:not([data-pull]) { transition: translate 300ms var(--settle), scale 240ms var(--settle); }
+  .lyrics-window { animation: lyrics-open 320ms cubic-bezier(.18,.84,.24,1); transform-origin: 50% 36px; }
+  .lyrics-window .song-lines { scroll-behavior: smooth; }
+  .lyrics-window .song-lines button { transition: color 200ms, opacity 200ms; }
+  @keyframes lyrics-open { from { opacity: 0; transform: scale(.86, .65); } }
+}

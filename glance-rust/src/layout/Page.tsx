@@ -1,4 +1,4 @@
-import { Activity, useContext, type CSSProperties, type ReactNode } from "react";
+import { Activity, useContext, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon } from "../Icon";
 import { GlanceIcon } from "../components/GlanceMark";
 import { ShellNavigation } from "./ShellNavigation";
@@ -52,13 +52,15 @@ export function Page<Id extends string>({ title, hidden, tabs, selected, onSelec
   );
 }
 
-export function PageTabs<Id extends string>({ label, tabs, selected, onSelect, onClose, onEdit }: {
+export function PageTabs<Id extends string>({ label, tabs, selected, onSelect, onClose, onEdit, onMenu, onDragTab }: {
   label: string;
   tabs: readonly PageTab<Id>[];
   selected?: Id;
   onSelect?: (tab: Id) => void;
   onClose?: (tab: Id) => void;
   onEdit?: (tab: Id) => void;
+  onMenu?: (event: MouseEvent<HTMLButtonElement>, tab: Id) => void;
+  onDragTab?: (event: PointerEvent<HTMLButtonElement>, tab: Id) => void;
 }) {
   return (
     <div className="page-tabs" role="tablist" aria-label={label} onKeyDown={event => {
@@ -91,10 +93,8 @@ export function PageTabs<Id extends string>({ label, tabs, selected, onSelect, o
             event.preventDefault();
             onEdit(id);
           })}
-          onContextMenu={onEdit && (event => {
-            event.preventDefault();
-            onEdit(id);
-          })}
+          onContextMenu={onMenu && (event => onMenu(event, id))}
+          onPointerDown={onDragTab && (event => onDragTab(event, id))}
           tabIndex={selected === id ? 0 : -1} onClick={() => onSelect?.(id)}>
           <Icon name={icon} /><span>{label}</span>
         </button>;

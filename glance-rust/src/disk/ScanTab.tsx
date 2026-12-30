@@ -1,3 +1,4 @@
+import { Dialog } from "../components/Dialog";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "../Icon";
@@ -52,21 +53,15 @@ function RecycleConfirmation({ folder, index, onClose, onRecycle }: {
   onClose: () => void;
   onRecycle: (confirmedPath: string) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const entry = folder.entries[index];
   const fullPath = folder.path.replace(/\\$/, "") + "\\" + entry.name;
-  useEffect(() => { ref.current?.showModal(); }, []);
 
   return (
-    <dialog ref={ref} className="scan-dialog" aria-labelledby="scan-action" onCancel={onClose}>
-      <h2 id="scan-action">Move this {entry.kind} to the Recycle Bin?</h2>
+    <Dialog label="Scan" title={`Move this ${entry.kind} to the Recycle Bin?`}
+      action="Move to Recycle Bin" onClose={onClose} onConfirm={() => onRecycle(fullPath)}>
       <p dir="ltr">{fullPath}</p>
-      <p className="details">{bytes(entry.bytes)}</p>
-      <div>
-        <button className="action" autoFocus onClick={onClose}>Cancel</button>
-        <button className="danger" onClick={() => onRecycle(fullPath)}>Move to Recycle Bin</button>
-      </div>
-    </dialog>
+      <p>{bytes(entry.bytes)}</p>
+    </Dialog>
   );
 }
 

@@ -1,0 +1,15 @@
+.ports-table { table-layout: fixed; }
+.ports-table :is(th, td) { text-align: left; }
+.ports-table th:first-child, .ports-table th:nth-child(3) { width: 76px; }
+.ports-table th:nth-child(2) { width: 34%; }
+.ports-table th:last-child { width: 64px; }
+.ports-table td { color: var(--muted); user-select: text; }
+.ports-table td:nth-child(2) { color: inherit; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.ports-table td:nth-child(4) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ports-table td:first-child button, .ports-table td:nth-child(4) { font-family: Consolas, monospace; }
+.ports-table td:first-child button { padding: 3px 0; color: var(--accent); }
+.ports-table tr:is(:hover, :focus-within) { background: var(--card); }
+.ports-table .danger { transition: opacity 140ms ease; }
+@media (hover: hover) {
+  .ports-table tr:not(:hover, :focus-within) .danger { opacity: 0; }
+}

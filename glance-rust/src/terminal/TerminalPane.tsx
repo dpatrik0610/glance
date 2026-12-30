@@ -1,3 +1,4 @@
+import { copyText } from "../components/CopyFeedback";
 import { invoke } from "@tauri-apps/api/core";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
@@ -40,11 +41,12 @@ async function writeInput(id: number, data: string, cancelled: () => boolean) {
   }
 }
 
-export function TerminalPane({ tab, active, profile, directory, theme, findOpen, onCloseFind, ref }: {
+export function TerminalPane({ tab, active, profile, directory, command, theme, findOpen, onCloseFind, ref }: {
   tab: string;
   active: boolean;
   profile: ShellProfile;
   directory: string;
+  command?: string;
   theme: Theme["colors"];
   findOpen: boolean;
   onCloseFind: () => void;
@@ -117,9 +119,7 @@ export function TerminalPane({ tab, active, profile, directory, theme, findOpen,
       const key = event.key.toLowerCase();
       if (key === "c" && term.hasSelection()) {
         event.preventDefault();
-        void navigator.clipboard.writeText(term.getSelection()).catch(() => {
-          if (!disposed) setStatus({ text: "Could not copy to the clipboard.", error: true });
-        });
+        void copyText(term.getSelection());
         return false;
       }
       if (key === "v" && !term.options.disableStdin) {
@@ -160,6 +160,7 @@ export function TerminalPane({ tab, active, profile, directory, theme, findOpen,
           await invoke("terminal_close", { id: session });
           return;
         }
+        if (command) await writeInput(session, command + "\r", () => disposed || ended);
         term.options.disableStdin = false;
         setStatus(null);
         if (term.cols !== cols || term.rows !== rows) {
@@ -205,7 +206,7 @@ export function TerminalPane({ tab, active, profile, directory, theme, findOpen,
       search.current = null;
       if (id !== undefined) void invoke("terminal_close", { id }).catch(() => undefined);
     };
-  }, [directory, profile]);
+  }, [directory, profile, command]);
 
   useEffect(() => {
     if (terminal.current) terminal.current.options.theme = terminalTheme(theme);

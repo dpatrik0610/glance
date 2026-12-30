@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePages } from "../layout/PageSettings";
 
 interface Shortcut {
@@ -13,9 +13,12 @@ interface Registration {
   explorer: boolean;
 }
 
-export function WindowsSettings() {
+export function WindowsSettings({ children }: { children: ReactNode }) {
   const { enabled } = usePages();
   const cli = enabled("cli");
+  const [bar, setBar] = useState<boolean>();
+  const [barError, setBarError] = useState("");
+  const [changingBar, setChangingBar] = useState(false);
   const [shortcut, setShortcut] = useState<Shortcut>();
   const [draft, setDraft] = useState("");
   const [registration, setRegistration] = useState<Registration>();
@@ -26,6 +29,9 @@ export function WindowsSettings() {
 
   useEffect(() => {
     let active = true;
+    void invoke<boolean>("top_bar").then(value => {
+      if (active) setBar(value);
+    }).catch(error => { if (active) setBarError(String(error)); });
     void invoke<Shortcut>("shortcut_status").then(status => {
       if (!active) return;
       setShortcut(status);
@@ -39,6 +45,18 @@ export function WindowsSettings() {
     }).catch(error => { if (active) setRegistrationError(String(error)); });
     return () => { active = false; };
   }, []);
+
+  async function changeBar(enabled: boolean) {
+    setChangingBar(true);
+    try {
+      setBar(await invoke<boolean>("top_bar", { enabled }));
+      setBarError("");
+    } catch (error) {
+      setBarError(String(error));
+    } finally {
+      setChangingBar(false);
+    }
+  }
 
   async function applyShortcut() {
     setApplying(true);
@@ -68,6 +86,7 @@ export function WindowsSettings() {
 
   const locked = !shortcut || shortcut.disabled || applying;
   return (
+    <>
     <section id="settings-windows" className="page-settings" tabIndex={-1}>
       <h2>Windows</h2>
       <form className="general-row shortcut-row" onSubmit={event => {
@@ -97,5 +116,16 @@ export function WindowsSettings() {
       </label>
       {registrationError && <p role="alert" className="danger">{registrationError}</p>}
     </section>
+    <section id="settings-island" className="page-settings" tabIndex={-1}>
+      <h2>Top bar</h2>
+      <label className="general-row">
+        <span>Top bar<span className="details">Turn off to close the island and stop its monitoring</span></span>
+        <input type="checkbox" role="switch" aria-label="Top bar" checked={bar ?? false}
+          disabled={bar === undefined || changingBar} onChange={event => void changeBar(event.target.checked)} />
+      </label>
+      {barError && <p role="alert" className="danger">{barError}</p>}
+      {children}
+    </section>
+    </>
   );
 }

@@ -1,22 +1,15 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { NotificationSettings } from "./NotificationSettings";
 import { WindowsSettings } from "./WindowsSettings";
+import type { Theme } from "../themes/theme";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { opacityRange, parseGeneral, percentRange, refreshRange } from "./general";
+import { generalKey, loadGeneral, opacityRange, percentRange, refreshRange } from "./general";
 
-const key = "glance.general";
-type Preferences = ReturnType<typeof parseGeneral>;
-
-function load() {
-  try {
-    return parseGeneral(localStorage.getItem(key));
-  } catch {
-    return parseGeneral(null);
-  }
-}
+type Preferences = ReturnType<typeof loadGeneral>;
 
 function usePreferences() {
-  const [prefs, setPrefs] = useState(load);
+  const [prefs, setPrefs] = useState(loadGeneral);
   const [saveError, setSaveError] = useState(false);
   const [windowError, setWindowError] = useState(false);
   const [pending, setPending] = useState(false);
@@ -43,7 +36,7 @@ function usePreferences() {
     const next = { ...prefs, ...changes };
     setPrefs(next);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(generalKey, JSON.stringify(next));
       setSaveError(false);
     } catch {
       setSaveError(true);
@@ -66,11 +59,11 @@ export function useGeneral() {
   return settings;
 }
 
-export function GeneralSettings() {
+export function GeneralSettings({ themes }: { themes: Theme[] }) {
   const settings = useGeneral();
   const { save, pending, windowError, saveError } = settings;
 
-  function slider(id: "refreshMs" | "opacity" | "glow" | "terminalTransparency", label: string, range: typeof refreshRange) {
+  function slider(id: "refreshMs" | "opacity" | "islandOpacity" | "glow" | "terminalTransparency", label: string, range: typeof refreshRange) {
     const value = settings[id];
     const text = value + (id === "refreshMs" ? " ms" : "%");
     return (
@@ -85,7 +78,22 @@ export function GeneralSettings() {
 
   return (
     <>
-      {isTauri() && <WindowsSettings />}
+      {isTauri() && <WindowsSettings>
+        <label className="general-row">
+          Hide in fullscreen
+          <input type="checkbox" role="switch" checked={settings.hideFullscreen}
+            onChange={event => save({ hideFullscreen: event.target.checked })} />
+        </label>
+        <label className="general-row">Top bar theme
+          <select value={themes.some(t => t.name === settings.islandTheme) ? settings.islandTheme : ""}
+            onChange={event => save({ islandTheme: event.target.value })}>
+            <option value="">Follow Glance</option>
+            {themes.map(t => <option key={t.name}>{t.name}</option>)}
+          </select>
+        </label>
+        {slider("islandOpacity", "Top bar opacity", opacityRange)}
+      </WindowsSettings>}
+      {isTauri() && <NotificationSettings fahrenheit={settings.fahrenheit} />}
       <section id="settings-monitoring" className="page-settings" tabIndex={-1}>
         <h2>Monitoring</h2>
         {slider("refreshMs", "Refresh rate", refreshRange)}

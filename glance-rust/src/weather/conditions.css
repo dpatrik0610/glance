@@ -1,0 +1,15 @@
+.conditions, .weather-now, .conditions dl { display: flex; align-items: center; gap: 16px; }
+.conditions { width: 100%; justify-content: space-between; flex-wrap: wrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.conditions dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; gap: 12px 32px; }
+.conditions dd, .conditions h2, .weather-now b { margin: 0; color: var(--text); font-weight: 600; }
+.weather-now b { font-size: 64px; font-weight: 350; letter-spacing: -.05em; }
+.sky-icon { font: normal 1.4em/1 "Segoe UI Symbol", sans-serif; color: var(--accent); }
+.weather-now .sky-icon { font-size: 64px; }
+.conditions p { width: 100%; }
+.island .conditions { gap: 4px; }
+.island .conditions dl { width: 100%; gap: 0; }
+.island .conditions dd { font-size: 16px; }
+.island .weather-now, .island .weather-now > div { width: 100%; }
+.island .weather-now > div { display: flex; gap: 10px; justify-content: space-between; white-space: nowrap; }
+.island .weather-now strong { overflow: hidden; text-overflow: ellipsis; }
+.island .conditions button { padding: 1px 8px; margin-left: 8px; }

@@ -8,7 +8,7 @@ use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 use super::{Trigger, activate};
 
 const DEFAULT: &str = "Win+Shift+G";
-const SETTINGS: &str = r"Software\GlanceRust";
+pub(crate) const SETTINGS: &str = r"Software\GlanceRust";
 const VALUE: &str = "ShowShortcut";
 
 #[derive(Clone, Serialize)]

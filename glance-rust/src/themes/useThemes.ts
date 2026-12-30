@@ -11,16 +11,17 @@ function loadThemes() {
   }
 }
 
-export function useThemes() {
+export function useThemes(override?: string) {
   const [{ themes, active }, setThemes] = useState(loadThemes);
+  const displayed = themes.find(theme => theme.name === override) ?? active;
 
   useLayoutEffect(() => {
     const { style } = document.documentElement;
-    for (const [token, color] of Object.entries(active.colors)) {
+    for (const [token, color] of Object.entries(displayed.colors)) {
       style.setProperty(`--${token}`, color);
     }
-    style.colorScheme = luminance(active.colors.bg) > 0.179 ? "light" : "dark";
-  }, [active]);
+    style.colorScheme = luminance(displayed.colors.bg) > 0.179 ? "light" : "dark";
+  }, [displayed]);
 
   function save(themes: Theme[], active: Theme) {
     const custom = themes.filter((theme) => !isBuiltIn(theme.name));

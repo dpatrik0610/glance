@@ -1,0 +1,36 @@
+.copy-feedback {
+  position: fixed;
+  z-index: 1000;
+  bottom: 32px;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.copy-feedback span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border-radius: 20px;
+  background: var(--raised, var(--bg));
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px #0003;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: copy-pop 1100ms var(--motion-ease) both;
+}
+.copy-feedback svg { color: var(--success); width: 16px; }
+.copy-feedback span:not(:has(svg)) { animation-duration: 2200ms; }
+@keyframes copy-pop {
+  from { opacity: 0; transform: translateY(7px) scale(.93); }
+  14%, 76% { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-5px) scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy-feedback span { animation-name: copy-fade; }
+}
+@keyframes copy-fade {
+  from, to { opacity: 0; }
+  10%, 80% { opacity: 1; }
+}

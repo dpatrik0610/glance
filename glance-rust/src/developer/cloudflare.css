@@ -1,0 +1,72 @@
+.cloud-browser .dev-list { padding: 14px 8px 8px 0; }
+.cloud-browser input[type=search] { width: 100%; }
+.cloud-group { margin-top: 10px; }
+.cloud-heading, .cloud-row { display: flex; align-items: center; gap: 8px; }
+.cloud-heading { flex-wrap: wrap; justify-content: space-between; margin-bottom: 4px; }
+.cloud-heading > button { padding: 5px 4px; font-weight: 600; }
+.cloud-heading > button:disabled { opacity: 1; cursor: default; }
+.cloud-heading svg:first-child { width: 18px; color: var(--accent); }
+.cloud-heading svg:last-child { width: 14px; color: var(--muted); }
+.cloud-heading [aria-expanded=true] svg:last-child { transform: rotate(90deg); }
+.cloud-heading .dev-filters button { padding: 3px 6px; font-size: 13px; }
+.cloud-row {
+  width: 100%;
+  padding: 8px 10px 8px 14px;
+  margin-bottom: 3px;
+  text-align: left;
+  font-size: 13px;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 22px;
+}
+.cloud-row strong { margin-right: auto; font-size: 15px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cloud-browser button:focus-visible, .cloud-browser input:focus-visible { outline-offset: -2px; }
+.cloud-row[aria-pressed=true] {
+  background: linear-gradient(95deg, color-mix(in srgb, var(--accent) 18%, transparent), var(--track));
+  box-shadow: inset 3px 0 var(--accent);
+}
+.cloud-group p, .cloud-detail { overflow-wrap: anywhere; }
+.cloud-detail h2 { font-size: clamp(22px, 2.8cqw, 32px); }
+.cloud-detail h3 { border-top: 1px solid var(--border); padding-top: 16px; }
+.cloud-detail p { margin-block: 9px; }
+.cloud-id { color: var(--muted); padding-inline: 0; font-size: 14px; }
+.cloud-traffic h3 { display: flex; align-items: baseline; justify-content: space-between; }
+.cloud-traffic small { font-weight: 400; }
+.cloud-bars { display: flex; align-items: end; gap: 3px; height: 90px; }
+.cloud-bars i { flex: 1; background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); border-radius: 3px 3px 0 0; }
+.cloud-bars i:hover { background: var(--text); }
+.cloud-traffic .dev-line { justify-content: space-between; font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-heading svg:last-child { transition: transform 180ms var(--motion-ease); }
+  .cloud-row { transition: background-color 140ms ease, box-shadow 140ms ease; }
+}
+
+.cloud-account svg:first-child { width: 30px; height: 30px; color: #ff9a49; }
+.cloud-account svg:last-child, .cloud-row svg, .cloud-id svg { width: 15px; color: var(--muted); }
+.cloud-row[aria-pressed=true] svg { color: var(--accent); }
+.cloud-row :is(span, small) { white-space: nowrap; flex-shrink: 0; }
+.cloud-bars { background: repeating-linear-gradient(to top, var(--border) 0 1px, transparent 1px 30px); }
+.cloud-axis, .cloud-release { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.cloud-axis small, .cloud-release small { font-size: 12px; }
+.cloud-axis { margin-top: 4px; }
+.cloud-release { margin: 0 0 18px; }
+.cloud-release i { flex: 1; background: currentColor; height: 10px; border-radius: 2px; opacity: .8; }
+.cloud-release i:hover { opacity: 1; }
+.cloud-id { display: flex; }
+.cloud-mix, .cloud-zone { display: grid; grid-template-columns: 102px 1fr; column-gap: 24px; align-items: center; margin: 20px 0; }
+.cloud-zone { padding: 18px 0 0; border-top: 1px solid var(--border); }
+.cloud-zone svg { width: 100%; height: auto; grid-row: 1 / 3; color: var(--accent); }
+.cloud-zone span { align-self: end; font-size: 22px; font-weight: 600; text-transform: capitalize; }
+.cloud-zone small { align-self: start; }
+.cloud-mix { --bucket: #86baf9; }
+.cloud-ring, .cloud-mix strong { grid-area: 1 / 1; }
+.cloud-ring { aspect-ratio: 1; border-radius: 50%; mask: radial-gradient(circle, transparent 54%, black 55%); }
+.cloud-mix strong { text-align: center; font-size: 26px; }
+.cloud-mix p { display: flex; align-items: center; gap: 9px; max-width: 270px; }
+.cloud-mix b { margin-left: auto; color: var(--text); }
+.cloud-mix p::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.cloud-mix p:nth-child(2)::before { background: var(--success); }
+.cloud-mix p:last-child::before { background: var(--bucket); }
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-bars i { transform-origin: bottom; animation: cloud-grow 320ms var(--motion-ease); }
+  @keyframes cloud-grow { from { transform: scaleY(.1); } }
+}

@@ -1,17 +1,35 @@
 import { Activity, lazy, Suspense, useEffect, useState } from "react";
+import { CopyFeedback } from "./components/CopyFeedback";
 import { Loader } from "./components/Loader";
 import { PageSettingsContext, usePageSettings } from "./layout/PageSettings";
 import { Page } from "./layout/Page";
 import { QuickNavigation } from "./layout/QuickNavigation";
 import { ShellNavigation } from "./layout/ShellNavigation";
 import { Sidebar } from "./layout/Sidebar";
-import type { MonitorPage, PageId } from "./layout/pages";
+import { useMoney } from "./money/useMoney";
+import type { MonitorPage, PageId, MoneyTab } from "./layout/pages";
 import { useExplorer } from "./terminal/useExplorer";
 import { System } from "./system/System";
 import { SettingsPage } from "./settings/SettingsPage";
 import { useThemes } from "./themes/useThemes";
+import { TimerProvider } from "./timer/TimerProvider";
 import "./App.css";
 
+const ColorPage = lazy(() => import("./color/ColorPage"));
+const ClipboardPage = lazy(() => import("./clipboard/ClipboardPage"));
+const WeatherPage = lazy(() => import("./weather/WeatherPage"));
+const MapsPage = lazy(() => import("./maps/MapsPage"));
+const MusicPage = lazy(() => import("./music/MusicPage"));
+const MoneyPage = lazy(() => import("./money/MoneyPage"));
+const PortsPage = lazy(() => import("./ports/PortsPage"));
+const JsonPage = lazy(() => import("./json/JsonPage"));
+const ComparePage = lazy(() => import("./compare/ComparePage"));
+const PasswordPage = lazy(() => import("./password/PasswordPage"));
+const TimerPage = lazy(() => import("./timer/TimerPage"));
+const Notes = lazy(() => import("./notes/Notes"));
+const GitPage = lazy(() => import("./developer/GitPage"));
+const DockerPage = lazy(() => import("./developer/DockerPage"));
+const CloudflarePage = lazy(() => import("./developer/CloudflarePage"));
 const CliPage = lazy(() => import("./terminal/CliPage"));
 const AnalysisPage = lazy(() => import("./analysis/AnalysisPage"));
 const StartupPage = lazy(() => import("./startup/StartupPage"));
@@ -31,12 +49,16 @@ export default function App() {
   const [page, setPage] = useState<PageId>(settings.home);
   const [monitorPage, setMonitorPage] = useState<MonitorPage>(page === "disk" || page === "network" ? page : "system");
   const [settingsVisited, setSettingsVisited] = useState(page === "settings");
+  const [jsonVisited, setJsonVisited] = useState(page === "json");
   const [cliVisited, setCliVisited] = useState(page === "cli");
   const [analysisVisited, setAnalysisVisited] = useState(page === "analysis");
   const [startupVisited, setStartupVisited] = useState(page === "startup");
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
   const showSettings = page === "settings";
+  const [cloudFocus, setCloudFocus] = useState<{ group: import("./developer/CloudflarePage").CloudGroup; revision: number }>({ group: "apps", revision: 0 });
+  const [moneyTab, setMoneyTab] = useState<MoneyTab>("money-budget");
+  const money = useMoney(page === "money" || (showSettings && settings.enabled("money")));
 
   useEffect(() => {
     try {
@@ -65,7 +87,8 @@ export default function App() {
     else if (next === "cli") setCliVisited(true);
     else if (next === "analysis") setAnalysisVisited(true);
     else if (next === "startup") setStartupVisited(true);
-    else setMonitorPage(next);
+    else if (next === "json") setJsonVisited(true);
+    else if (next === "system" || next === "network" || next === "disk") setMonitorPage(next);
   }
 
   const explorer = useExplorer(settings.enabled("cli"), () => {
@@ -80,33 +103,95 @@ export default function App() {
   };
   return (
     <PageSettingsContext value={settings}>
-      <ShellNavigation value={navigation}>
-        <div className="shell" data-theme={themes.active.name}>
-          <Sidebar page={page} onSelect={select} collapsed={sidebarCollapsed} />
-          <Activity mode={page === monitorPage || page === "analysis" ? "visible" : "hidden"}>
-            <System page={monitorPage} visible={page === monitorPage} />
-          </Activity>
-          {analysisVisited && settings.enabled("analysis") && (
-            <Activity mode={page === "analysis" ? "visible" : "hidden"}>
-              <Suspense fallback={<PageLoader title="Analysis" />}><AnalysisPage /></Suspense>
+      <TimerProvider onOpen={target => {
+        setNavigationOpen(false);
+        if (target === "bills") setMoneyTab("money-bills");
+        if (target === "cloudflare" || target === "cloudflare-zones" || target === "cloudflare-storage") {
+          const group = target === "cloudflare-zones" ? "zones" : target === "cloudflare-storage" ? "storage" : "apps";
+          setCloudFocus(previous => ({ group, revision: previous.revision + 1 }));
+        }
+        const destination = target === "bills" ? "money"
+          : target === "cloudflare-zones" || target === "cloudflare-storage" ? "cloudflare" : target;
+        select(settings.available({ id: destination }) ? destination : "settings");
+      }}>
+        <ShellNavigation value={navigation}>
+          <div className="shell" data-theme={themes.active.name}>
+            <CopyFeedback />
+            <Sidebar page={page} onSelect={select} collapsed={sidebarCollapsed} />
+            <Activity mode={page === monitorPage || page === "analysis" ? "visible" : "hidden"}>
+              <System page={monitorPage} visible={page === monitorPage} />
             </Activity>
-          )}
-          {startupVisited && settings.enabled("startup") && (
-            <Activity mode={page === "startup" ? "visible" : "hidden"}>
-              <Suspense fallback={<PageLoader title="Startup" />}><StartupPage /></Suspense>
-            </Activity>
-          )}
-          {settingsVisited && (
-            <Activity mode={showSettings ? "visible" : "hidden"}><SettingsPage {...themes} /></Activity>
-          )}
-          {navigationOpen && <QuickNavigation onSelect={select} onDismiss={() => setNavigationOpen(false)} />}
-          {cliVisited && settings.enabled("cli") && (
-            <Suspense fallback={<PageLoader title="CLI" hidden={page !== "cli"} />}>
-              <CliPage explorer={explorer} visible={page === "cli"} theme={themes.active.colors} />
-            </Suspense>
-          )}
-        </div>
-      </ShellNavigation>
+            {settings.enabled("notes") && (
+              <Suspense fallback={page === "notes" || page === "tasks" ? <PageLoader title={page === "tasks" ? "Tasks" : "Notes"} /> : null}>
+                <Notes page={page} onOpen={() => select("notes")} />
+              </Suspense>
+            )}
+            {page === "clipboard" && (
+              <Suspense fallback={<PageLoader title="Clipboard" />}><ClipboardPage /></Suspense>
+            )}
+            {page === "timer" && (
+              <Suspense fallback={<PageLoader title="Timer" />}><TimerPage /></Suspense>
+            )}
+            {page === "color" && (
+              <Suspense fallback={<PageLoader title="Color" />}><ColorPage /></Suspense>
+            )}
+            {page === "compare" && (
+              <Suspense fallback={<PageLoader title="Compare" />}><ComparePage /></Suspense>
+            )}
+            {page === "password" && (
+              <Suspense fallback={<PageLoader title="Password" />}><PasswordPage /></Suspense>
+            )}
+            {page === "maps" && (
+              <Suspense fallback={<PageLoader title="Maps" />}><MapsPage covered={navigationOpen} /></Suspense>
+            )}
+            {page === "weather" && (
+              <Suspense fallback={<PageLoader title="Weather" />}><WeatherPage /></Suspense>
+            )}
+            {page === "music" && (
+              <Suspense fallback={<PageLoader title="Now Playing" />}><MusicPage /></Suspense>
+            )}
+            {page === "money" && (
+              <Suspense fallback={<PageLoader title="Money" />}><MoneyPage money={money} tab={moneyTab} onSelect={setMoneyTab} /></Suspense>
+            )}
+            {page === "ports" && (
+              <Suspense fallback={<PageLoader title="Ports" />}><PortsPage /></Suspense>
+            )}
+            {jsonVisited && settings.enabled("json") && (
+              <Activity mode={page === "json" ? "visible" : "hidden"}>
+                <Suspense fallback={<PageLoader title="JSON" />}><JsonPage /></Suspense>
+              </Activity>
+            )}
+            {analysisVisited && settings.enabled("analysis") && (
+              <Activity mode={page === "analysis" ? "visible" : "hidden"}>
+                <Suspense fallback={<PageLoader title="Analysis" />}><AnalysisPage /></Suspense>
+              </Activity>
+            )}
+            {startupVisited && settings.enabled("startup") && (
+              <Activity mode={page === "startup" ? "visible" : "hidden"}>
+                <Suspense fallback={<PageLoader title="Startup" />}><StartupPage /></Suspense>
+              </Activity>
+            )}
+            {settingsVisited && (
+              <Activity mode={showSettings ? "visible" : "hidden"}><SettingsPage money={money} {...themes} /></Activity>
+            )}
+            {navigationOpen && <QuickNavigation onSelect={select} onDismiss={() => setNavigationOpen(false)} />}
+            {page === "git" && <Suspense fallback={<PageLoader title="Git" />}>
+              <GitPage openTerminal={explorer.open} />
+            </Suspense>}
+            {page === "docker" && <Suspense fallback={<PageLoader title="Docker" />}>
+              <DockerPage openTerminal={explorer.open} />
+            </Suspense>}
+            {page === "cloudflare" && <Suspense fallback={<PageLoader title="Cloudflare" />}>
+              <CloudflarePage focus={cloudFocus} />
+            </Suspense>}
+            {cliVisited && settings.enabled("cli") && (
+              <Suspense fallback={<PageLoader title="CLI" hidden={page !== "cli"} />}>
+                <CliPage explorer={explorer} visible={page === "cli"} theme={themes.active.colors} />
+              </Suspense>
+            )}
+          </div>
+        </ShellNavigation>
+      </TimerProvider>
     </PageSettingsContext>
   );
 }

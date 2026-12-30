@@ -1,8 +1,10 @@
 import { usePages } from "./PageSettings";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { ShellNavigation } from "./ShellNavigation";
+import { Reading } from "../timer/Watch";
 import { Icon } from "../Icon";
 import { GlanceIcon, GlanceMark } from "../components/GlanceMark";
-import { developerPages, monitorPages, settingsPage, type NavigationPage, type PageId } from "./pages";
+import { developerPages, googlePages, lifePages, monitorPages, toolPages, settingsPage, type NavigationPage, type PageId } from "./pages";
 
 function NavigationGroup({ id, label, pages, page, onSelect }: {
   id: string;
@@ -12,6 +14,7 @@ function NavigationGroup({ id, label, pages, page, onSelect }: {
   onSelect: (page: PageId) => void;
 }) {
   const [open, setOpen] = useState(true);
+  const collapsed = useContext(ShellNavigation)?.collapsed;
   if (!pages.length) return null;
   return (
     <div>
@@ -24,6 +27,7 @@ function NavigationGroup({ id, label, pages, page, onSelect }: {
           <button className="nav-item" key={id} title={label} aria-label={label}
             aria-current={page === id ? "page" : undefined} onClick={() => onSelect(id)}>
             <Icon name={icon} /><span>{label}</span>
+            {id === "timer" && open && !collapsed && <Reading compact />}
           </button>
         ))}
       </div>
@@ -48,6 +52,9 @@ export function Sidebar({ page, onSelect, collapsed }: {
         </div>
         <div className="sidebar-pages">
           <NavigationGroup id="monitor-pages" label="Monitor" pages={monitorPages.filter(inSidebar)} page={page} onSelect={onSelect} />
+          <NavigationGroup id="life-pages" label="Life" pages={lifePages.filter(inSidebar)} page={page} onSelect={onSelect} />
+          <NavigationGroup id="google-pages" label="Google" pages={googlePages.filter(inSidebar)} page={page} onSelect={onSelect} />
+          <NavigationGroup id="tool-pages" label="Tools" pages={toolPages.filter(inSidebar)} page={page} onSelect={onSelect} />
           <NavigationGroup id="developer-pages" label="Developer tools" pages={developerPages.filter(inSidebar)} page={page} onSelect={onSelect} />
         </div>
         <div className="sidebar-footer">

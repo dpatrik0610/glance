@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "Glance",
+        "dragDropEnabled": false,
         "create": false,
         "visible": false,
         "center": true,
@@ -26,8 +27,8 @@
       }
     ],
     "security": {
-      "devCsp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420; script-src 'self' 'unsafe-inline'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'",
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+      "devCsp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.frankfurter.dev/v2/rates https://lrclib.net/api/search https://geocoding-api.open-meteo.com/v1/search https://api.open-meteo.com/v1/forecast ws://localhost:1420; script-src 'self' 'unsafe-inline'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'",
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.frankfurter.dev/v2/rates https://lrclib.net/api/search https://geocoding-api.open-meteo.com/v1/search https://api.open-meteo.com/v1/forecast; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     }
   },
   "bundle": {

@@ -1,0 +1,24 @@
+.stocks { container-type: inline-size; }
+.stocks form, .stock-card header { display: flex; align-items: center; gap: 8px; }
+.stocks form input, .stock-card header .details { flex: 1; min-width: 0; }
+.stocks > p { margin-top: 6px; }
+.stocks .stock-empty { text-align: center; padding: 12vh 0; }
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+@container (max-width: 580px) { .stock-grid { grid-template-columns: minmax(0, 1fr); } }
+.stock-card { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stock-card header .details { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stock-card header button { padding: 4px; margin-right: -6px; color: var(--muted); transition: opacity 140ms; }
+.stock-card header svg { width: 14px; height: 14px; }
+.stock-card header small { padding: 2px 8px; white-space: nowrap; background: var(--track); border-radius: 12px; }
+.stock-gain { color: var(--success); }
+.stock-price { font-size: 24px; font-weight: 600; margin: 4px 0; }
+.stock-card .sparkline { height: 64px; margin: 6px 0; }
+.stock-card > small { color: var(--muted); }
+@media (hover: hover) {
+  .stock-card:not(:hover, :focus-within) header button { opacity: 0; }
+}

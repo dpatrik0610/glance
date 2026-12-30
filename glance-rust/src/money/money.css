@@ -1,0 +1,24 @@
+.money option { color: var(--text); background: var(--bg); }
+.exchange { container-type: inline-size; }
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.rate-card { font-variant-numeric: tabular-nums; }
+.rate-card header, .exchange-tools, .exchange-choices { display: flex; gap: 8px; align-items: center; }
+.rate-card header span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.rate-card header span, .rate-card > small { color: var(--muted); }
+.rate-card header small { margin-left: auto; padding: 2px 8px; background: var(--track); border-radius: 12px; white-space: nowrap; }
+.rate-card strong { display: block; font-size: 25px; margin: 4px 0; font-weight: 600; }
+.rate-card .sparkline { height: clamp(46px, 16vh - 45px, 160px); margin-block: 8px; }
+.exchange-tools { flex-wrap: wrap; margin-bottom: 7px; }
+.exchange-tools input { width: 120px; }
+.exchange-tools output { font-size: 21px; font-weight: 600; overflow-wrap: anywhere; user-select: text; }
+.exchange-choices { margin-left: auto; gap: 3px; }
+.exchange-choices button[aria-pressed=true] { background: var(--track); }
+@container (max-width: 520px) {
+  .rate-grid { grid-template-columns: minmax(0, 1fr); }
+  .exchange-choices { flex-wrap: wrap; margin-left: 0; }
+}

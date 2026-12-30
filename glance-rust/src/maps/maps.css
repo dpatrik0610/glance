@@ -1,0 +1,9 @@
+.workspace > .page-content:has(> .maps-host) {
+  padding: 0;
+  scrollbar-gutter: auto;
+  overflow: hidden;
+  animation: none;
+}
+.maps-host { height: 100%; display: grid; place-items: center; }
+.maps-host [role=alert] { padding: 20px; text-align: center; overflow-wrap: anywhere; }
+.maps-host button { margin-top: 12px; }

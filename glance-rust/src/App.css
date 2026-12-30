@@ -26,6 +26,9 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 svg { flex-shrink: 0; vertical-align: middle; }
 
+.shell, .island, .lyrics-window {
+  background: color-mix(in srgb, var(--bg) var(--window-opacity), transparent);
+}
 .shell {
   --motion-ease: cubic-bezier(.2, .75, .25, 1);
   --sidebar-width: 222px;
@@ -41,7 +44,6 @@ svg { flex-shrink: 0; vertical-align: middle; }
   --light-bottom: color-mix(in srgb, var(--muted) 24%, transparent);
   --horizon: var(--muted), var(--accent), var(--accent-soft);
   --horizon-glow: var(--accent);
-  background: color-mix(in srgb, var(--bg) var(--window-opacity), transparent);
 }
 .shell[data-theme=Rust] {
   --card: #ffcdac14;
@@ -135,6 +137,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .group-toggle[aria-expanded=true] svg { transform: rotate(90deg); }
 .group-pages[data-open=false] { display: none; }
 .nav-item { padding-block: 6px; gap: 10px; text-align: left; }
+.timer-badge { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--accent); }
 .nav-item svg { color: var(--muted); width: 16px; height: 16px; }
 .sidebar button:hover:enabled { background: var(--card); }
 .nav-item:hover svg { color: var(--text); }
@@ -515,6 +518,7 @@ button.metric-temperature { position: relative; justify-content: start; padding:
 .settings-groups > section { scroll-margin-top: 13px; outline: none; }
 .settings-groups > section + section { margin-top: 30px; }
 .settings-groups h2 { font-size: 18px; margin-bottom: 6px; }
+#settings-notifications > .action { margin-top: 12px; }
 .settings-groups .editor textarea { background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
 @media (prefers-reduced-motion: no-preference) {
   .page-content:has(> .settings-layout) { scroll-behavior: smooth; }
@@ -615,3 +619,33 @@ textarea {
   .page-search :is(span, kbd) { display: none; }
   .page-content, .page-header { padding-inline: 10px; }
 }
+
+:is(.clean-row, .note-item, .note-preview, .money, .tasks) input[type=checkbox] {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  cursor: inherit;
+}
+:is(.clean-row, .note-item, .note-preview, .money, .tasks) input[type=checkbox]:checked {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--on-accent) 3px, var(--accent) 3.5px);
+}
+:is(.clean-row, .note-item, .note-preview, .money, .tasks) input[type=checkbox]:disabled { opacity: .55; cursor: default; }
+@media (forced-colors: active) {
+  :is(.clean-row, .note-item, .note-preview, .money, .tasks) input[type=checkbox] { appearance: auto; }
+}
+
+.money :is(input:not([type=checkbox]), select), :is(#settings-money, #settings-island) select {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 9px;
+  min-width: 0;
+}
+:is(#settings-money, #settings-island) select { grid-column: 2 / -1; }

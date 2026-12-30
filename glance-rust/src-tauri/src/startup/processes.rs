@@ -1,19 +1,7 @@
 use super::{Kind, Result, StartupItem, paths};
-use std::{
-    collections::HashSet,
-    io,
-    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
-};
-use windows_sys::Win32::{
-    Foundation::WAIT_OBJECT_0,
-    System::{
-        ProcessStatus::K32EnumProcesses,
-        Threading::{
-            IsProcessCritical, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-            PROCESS_TERMINATE, QueryFullProcessImageNameW, TerminateProcess, WaitForSingleObject,
-        },
-    },
-};
+use crate::process_control::{for_stop, image, open, terminate};
+use std::{collections::HashSet, io};
+use windows_sys::Win32::System::ProcessStatus::K32EnumProcesses;
 
 fn ids() -> Result<Vec<u32>> {
     let mut buffer = vec![0_u32; 1024];
@@ -33,23 +21,6 @@ fn ids() -> Result<Vec<u32>> {
         }
         buffer.resize(buffer.len() * 2, 0);
     }
-}
-
-fn open(pid: u32, rights: u32) -> Option<OwnedHandle> {
-    // SAFETY: A successful open transfers ownership of a non-null kernel handle.
-    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | rights, 0, pid) };
-    (!handle.is_null()).then(|| unsafe { OwnedHandle::from_raw_handle(handle) })
-}
-
-fn image(handle: &OwnedHandle, buf: &mut [u16]) -> Option<String> {
-    let mut size = buf.len() as u32;
-    // SAFETY: The handle stays open and the writable buffer has size UTF-16 units.
-    if unsafe { QueryFullProcessImageNameW(handle.as_raw_handle(), 0, buf.as_mut_ptr(), &mut size) }
-        == 0
-    {
-        return None;
-    }
-    Some(String::from_utf16_lossy(&buf[..size as usize]).to_lowercase())
 }
 
 pub(super) fn mark_running(items: &mut [StartupItem]) -> Result<()> {
@@ -90,25 +61,11 @@ pub(super) fn stop(path: &str) -> Result<()> {
         if image(&process, &mut buffer).as_ref() != Some(&target) {
             continue;
         }
-        let handle = open(pid, PROCESS_TERMINATE | PROCESS_SYNCHRONIZE)
-            .ok_or_else(|| io::Error::last_os_error().to_string())?;
+        let handle = for_stop(pid)?;
         if image(&handle, &mut buffer).as_ref() != Some(&target) {
             continue;
         }
-        let raw = handle.as_raw_handle();
-        let mut critical = 0;
-        // SAFETY: The same verified handle pins the process through the critical check, stop and wait.
-        unsafe {
-            if IsProcessCritical(raw, &mut critical) == 0 || critical != 0 {
-                return Err("Cannot safely end this process.".into());
-            }
-            if TerminateProcess(raw, 1) == 0 {
-                return Err(io::Error::last_os_error().to_string());
-            }
-            if WaitForSingleObject(raw, 5000) != WAIT_OBJECT_0 {
-                return Err("A process did not exit within five seconds.".into());
-            }
-        }
+        terminate(handle)?;
     }
     Ok(())
 }

@@ -1,3 +1,13 @@
+export const generalKey = "glance.general";
+
+export function loadGeneral() {
+  try {
+    return parseGeneral(localStorage.getItem(generalKey));
+  } catch {
+    return parseGeneral(null);
+  }
+}
+
 export const refreshRange = { min: 250, max: 5000, step: 250 };
 export const opacityRange = { min: 10, max: 100, step: 1 };
 export const percentRange = { min: 0, max: 100, step: 1 };
@@ -16,6 +26,9 @@ export function parseGeneral(raw: string | null) {
   return {
     refreshMs: setting(prefs.refreshMs, refreshRange, 1000),
     opacity: setting(prefs.opacity, opacityRange, 78),
+    islandOpacity: setting(prefs.islandOpacity, opacityRange, 93),
+    islandTheme: typeof prefs.islandTheme === "string" ? prefs.islandTheme : "",
+    hideFullscreen: prefs.hideFullscreen !== false,
     glow: setting(prefs.glow, percentRange, 60),
     terminalTransparency: setting(prefs.terminalTransparency, percentRange, 0),
     alwaysOnTop: prefs.alwaysOnTop === true,

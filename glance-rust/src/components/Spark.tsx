@@ -1,14 +1,15 @@
+import "./spark.css";
 import { useState } from "react";
 
 export function Spark({ values, color, format }: {
   values: readonly (number | null)[];
   color: string;
-  format: (value: number) => string;
+  format: (value: number, index: number) => string;
 }) {
   const [position, setPosition] = useState<number>();
   const samples = values.filter(v => v !== null);
   const min = Math.min(...samples);
-  const range = Math.max(1, Math.max(...samples) - min);
+  const range = Math.max(...samples) - min || 1;
   const x = (index: number) => 1 + 118 * index / Math.max(1, values.length - 1);
   const y = (value: number) => 27 - (value - min) / range * 24;
   let stroke = "";
@@ -24,7 +25,7 @@ export function Spark({ values, color, format }: {
   const index = Math.round((position ?? 1) * (values.length - 1));
   const selected = values[index];
   return (
-    <div className="network-spark" style={{ color }}
+    <div className="sparkline" style={{ color }}
       onPointerMove={event => {
         const rect = event.currentTarget.getBoundingClientRect();
         setPosition(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)));
@@ -35,8 +36,8 @@ export function Spark({ values, color, format }: {
           strokeWidth="1.7" vectorEffect="non-scaling-stroke" />
         {position !== undefined && <path d={`M${x(index)} 0V30`} stroke="currentColor" vectorEffect="non-scaling-stroke" />}
       </svg>
-      {position !== undefined && values.length > 0 && <span style={{ left: position * 100 + "%" }}>
-        {selected == null ? "—" : format(selected)}
+      {position !== undefined && values.length > 0 && <span style={{ left: position * 100 + "%", translate: -position * 100 + "% 0" }}>
+        {selected == null ? "—" : format(selected, index)}
       </span>}
     </div>
   );

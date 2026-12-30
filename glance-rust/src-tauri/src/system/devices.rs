@@ -95,10 +95,10 @@ impl Network {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Volume {
-    drive: String,
-    total_bytes: u64,
-    free_bytes: u64,
-    removable: bool,
+    pub(super) drive: String,
+    pub(super) total_bytes: u64,
+    pub(super) free_bytes: u64,
+    pub(super) removable: bool,
 }
 
 pub(super) fn volumes() -> Option<Vec<Volume>> {

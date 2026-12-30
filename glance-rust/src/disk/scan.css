@@ -9,7 +9,7 @@
 .scan-start { min-width: 76px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .scan-start:hover:enabled { background: var(--accent); filter: brightness(1.1); }
 .scan-up svg { transform: rotate(-90deg); }
-.scan [role=alert], .scan-dialog p { overflow-wrap: anywhere; }
+.scan [role=alert] { overflow-wrap: anywhere; }
 .scan-breakdown { display: flex; flex-wrap: wrap; gap: 5px 16px; font-size: 13px; color: var(--muted); }
 .scan-breakdown strong { color: var(--text); font-weight: 600; }
 .scan-breakdown i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
@@ -78,10 +78,6 @@
 .scan-entry-actions button { justify-content: flex-start; font-size: 14px; }
 .scan-entry-actions svg { width: 15px; height: 15px; }
 .scan-item-actions[aria-expanded=true] { background: var(--raised); }
-.scan-dialog { width: min(460px, 90vw); padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
-.scan-dialog::backdrop { background: #0006; }
-.scan-dialog p { margin-top: 6px; }
-.scan-dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: 16px; font-size: 14px; }
 @container (min-width: 72px) and (min-height: 25px) {
   .scan-tile-name { display: block; }
 }
@@ -101,5 +97,4 @@
   .scan-bar, .scan-entry i { transform-origin: left; animation: scan-bar-grow 330ms var(--motion-ease); }
   .scan-map:not([data-zoom]) button { animation: scan-tile-enter 320ms var(--motion-ease) var(--tile-delay) backwards; }
   .scan-map button { transition: opacity 180ms ease-out, border-color 180ms ease-out; }
-  .scan-dialog[open] { animation: open-overlay 220ms var(--motion-ease); }
 }

@@ -1,0 +1,97 @@
+.glance-dialog {
+  --tone: var(--accent);
+  --ease: cubic-bezier(.215, .61, .355, 1);
+  width: min(420px, 94vw);
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--text);
+  isolation: isolate;
+}
+.glance-dialog[data-danger=true] { --tone: #ff4d5e; }
+.glance-dialog::backdrop { background: #0005; transition: background 140ms; }
+.glance-dialog[data-closing]::backdrop { background: transparent; }
+.glance-dialog::before, .glance-dialog::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.glance-dialog::before {
+  background: var(--surface);
+  box-shadow: 0 4px 30px #0008;
+}
+.glance-dialog::after {
+  border-color: transparent;
+  background:
+    radial-gradient(ellipse 90% 140% at top left, color-mix(in srgb, var(--tone) 19%, transparent), transparent) padding-box,
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(to bottom right, color-mix(in srgb, var(--tone) 80%, transparent), transparent 55%) border-box;
+}
+.dialog-mark {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  top: 31px;
+  left: 35px;
+  transform: translate(-50%, -50%) scale(.423);
+  pointer-events: none;
+}
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px;
+  max-height: 92dvh;
+  overflow-wrap: anywhere;
+}
+.dialog-copy { overflow: auto; }
+.dialog-label {
+  padding-left: 31px;
+  font-size: 12px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.dialog-body h2 { margin: 14px 0 6px; font-size: 20px; line-height: 1.25; }
+.dialog-detail { font-size: 14px; line-height: 20px; color: var(--muted); }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+.glance-dialog .dialog-actions button {
+  padding: 8px 18px;
+  font-size: 14px;
+  background: var(--raised);
+  border-color: var(--border);
+  transition: filter 140ms, transform 140ms;
+}
+.glance-dialog .dialog-actions button:last-child {
+  background: var(--tone);
+  color: #160e12;
+  font-weight: 600;
+}
+.glance-dialog .dialog-actions button:hover { filter: brightness(1.13); }
+.glance-dialog .dialog-actions button:active { transform: scale(.97); }
+.dialog-actions button:focus-visible { outline: 1px solid var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .glance-dialog[open]::before { animation: dialog-expand 420ms var(--ease) 500ms backwards; }
+  .glance-dialog[open]::after { animation: dialog-wash 400ms ease-out 710ms backwards; }
+  .glance-dialog[open] .dialog-mark { animation: dialog-flight 420ms var(--ease) 500ms backwards; }
+  .dialog-mark path { stroke-dasharray: 177; animation: dialog-draw 460ms var(--ease); }
+  .dialog-mark circle { transform-origin: 57% 44%; animation: dialog-pop 500ms ease-in-out; }
+  .dialog-actions button:last-child { animation: dialog-enable 850ms step-end; }
+  .dialog-body { animation: dialog-rise 300ms var(--ease) 710ms backwards; }
+}
+@keyframes dialog-enable { from { visibility: hidden; } }
+@keyframes dialog-expand {
+  from { inset: calc(50% - 36px); border-radius: 36px; }
+}
+@keyframes dialog-flight {
+  from { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes dialog-draw { from { stroke-dashoffset: 177; } }
+@keyframes dialog-pop { 0%, 52% { scale: 0; } 80% { scale: 1.15; } }
+@keyframes dialog-rise { from { opacity: 0; transform: translateY(8px); pointer-events: none; } }
+@keyframes dialog-wash { from { opacity: 0; } }
