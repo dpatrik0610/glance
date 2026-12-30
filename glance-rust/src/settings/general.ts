@@ -28,6 +28,7 @@ export function parseGeneral(raw: string | null) {
     opacity: setting(prefs.opacity, opacityRange, 78),
     islandOpacity: setting(prefs.islandOpacity, opacityRange, 93),
     islandTheme: typeof prefs.islandTheme === "string" ? prefs.islandTheme : "",
+    overtone: prefs.overtone === true,
     hideFullscreen: prefs.hideFullscreen !== false,
     glow: setting(prefs.glow, percentRange, 60),
     terminalTransparency: setting(prefs.terminalTransparency, percentRange, 0),

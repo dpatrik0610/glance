@@ -8,15 +8,59 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{App, AppHandle, Manager, WebviewWindow};
+use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODEFAULT};
+use windows::core::HSTRING;
 use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
 const KEY: &str = "Notifications";
 const COOLDOWN: Duration = Duration::from_secs(600);
 
+#[derive(Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+enum Tone {
+    #[default]
+    Default,
+    Chimes,
+    Chord,
+    Ding,
+    Calendar,
+    Message,
+    Nudge,
+    Balloon,
+}
+
+impl Tone {
+    fn play(self) {
+        let file = match self {
+            Self::Default => None,
+            Self::Chimes => Some("chimes.wav"),
+            Self::Chord => Some("chord.wav"),
+            Self::Ding => Some("ding.wav"),
+            Self::Calendar => Some("Windows Notify Calendar.wav"),
+            Self::Message => Some("Windows Notify Messaging.wav"),
+            Self::Nudge => Some("Windows Message Nudge.wav"),
+            Self::Balloon => Some("Windows Balloon.wav"),
+        };
+        if let (Some(file), Some(root)) = (file, std::env::var_os("SystemRoot")) {
+            let path = std::path::Path::new(&root).join("Media").join(file);
+            let path = HSTRING::from(path.as_os_str());
+            // SAFETY: PlaySoundW copies the filename before returning in asynchronous mode.
+            if unsafe { PlaySoundW(&path, None, SND_FILENAME | SND_ASYNC | SND_NODEFAULT) }
+                .as_bool()
+            {
+                return;
+            }
+        }
+        // SAFETY: MB_OK selects the Windows default sound, also used for missing files.
+        unsafe { windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(0) };
+    }
+}
+
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub(crate) struct Preferences {
     enabled: bool,
     sound: bool,
+    #[serde(default)]
+    tone: Tone,
     cpu: u8,
     gpu: u8,
     memory: u8,
@@ -30,6 +74,7 @@ impl Default for Preferences {
         Self {
             enabled: true,
             sound: true,
+            tone: Tone::Default,
             cpu: 85,
             gpu: 85,
             memory: 90,
@@ -88,8 +133,11 @@ pub(crate) fn cloud_alerts(app: &AppHandle) -> CloudAlerts {
     preferences(app).cloudflare
 }
 
-pub(crate) fn sound(app: &AppHandle) -> bool {
-    preferences(app).sound
+pub(crate) fn play_sound(app: &AppHandle) {
+    let prefs = preferences(app);
+    if prefs.sound {
+        prefs.tone.play();
+    }
 }
 
 #[tauri::command]
@@ -115,7 +163,12 @@ pub(crate) fn notifications(
             .create_subkey(SETTINGS)
             .and_then(|(key, _)| key.set_value(KEY, &raw))
             .map_err(|e| e.to_string())?;
+        let preview = next.sound && current.tone != next.tone;
         *current = next;
+        drop(current);
+        if preview {
+            next.tone.play();
+        }
     }
     if test == Some(true) {
         notify(
@@ -244,6 +297,18 @@ impl Monitor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_settings_keep_mute_and_default_tone() {
+        let mut prefs: Preferences = serde_json::from_str(
+            r#"{"enabled":true,"sound":false,"cpu":85,"gpu":85,"memory":90,"disk":10}"#,
+        )
+        .unwrap();
+        assert!(!prefs.sound && prefs.tone == Tone::Default);
+        prefs.tone = Tone::Chimes;
+        let saved = serde_json::to_string(&prefs).unwrap();
+        assert!(serde_json::from_str::<Preferences>(&saved).unwrap() == prefs);
+    }
+
     #[test]
     fn requires_consecutive_readings_recovery_and_cooldown() {
         let mut rule = Rule::default();

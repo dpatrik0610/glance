@@ -71,15 +71,15 @@ function Bar({ prefs }: { prefs: ReturnType<typeof loadGeneral> }) {
   const notifying = alerts.length > 0;
   const strip = !notifying && (minimized || (maximized && !hover));
   const mode = expanded ? "expanded" : strip ? "strip" : "compact";
-  const foreground = useLayout(mode, prefs.hideFullscreen);
+  const foreground = useLayout(mode, prefs.hideFullscreen, prefs.overtone && enabled("overtone") && !notifying);
   useEffect(() => {
     setMaximized(foreground === "maximized");
-    if (foreground === "fullscreen") {
+    if (foreground === "fullscreen" || foreground === "overtone") {
       expand(false);
       setHover(false);
     }
   }, [foreground]);
-  const visible = foreground !== "fullscreen" && mode !== "strip" && (!notifying || expanded);
+  const visible = foreground !== "overtone" && foreground !== "fullscreen" && mode !== "strip" && (!notifying || expanded);
   const media = usePlayers(visible && current === "music");
   const test = useSpeedTest();
   const weather = useWeather(visible && current === "weather");

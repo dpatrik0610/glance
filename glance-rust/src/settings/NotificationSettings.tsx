@@ -2,9 +2,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { temperature } from "../system/format";
 
+const tones = ["Default", "Chimes", "Chord", "Ding", "Calendar", "Message", "Nudge", "Balloon"] as const;
+
 interface Preferences {
   enabled: boolean;
   sound: boolean;
+  tone: typeof tones[number];
   cpu: number;
   gpu: number;
   memory: number;
@@ -82,6 +85,13 @@ export function NotificationSettings({ fahrenheit }: { fahrenheit: boolean }) {
           <input type="checkbox" role="switch" checked={prefs.sound}
             onChange={event => save({ ...prefs, sound: event.target.checked })} />
         </label>
+        {prefs.sound && <label className="general-row">
+          <span>Alert tone<small className="details">Select a sound to hear it.</small></span>
+          <select value={prefs.tone}
+            onChange={event => save({ ...prefs, tone: event.target.value as Preferences["tone"] })}>
+            {tones.map(tone => <option key={tone} value={tone}>{tone === "Default" ? "Windows default" : tone}</option>)}
+          </select>
+        </label>}
         <button className="action" onClick={() => void invoke("notifications", { test: true }).catch(e => setError(String(e)))}>
           Send test notification
         </button>

@@ -35,24 +35,53 @@ fn owner(window: &tauri::Window) -> super::Result<HWND> {
 }
 
 pub(crate) fn pick(window: tauri::Window) -> super::Result<Option<String>> {
+    pick_path(window, true)
+}
+
+pub(crate) fn pick_path(window: tauri::Window, folder: bool) -> super::Result<Option<String>> {
+    Ok(pick_paths(window, folder, false)?.pop())
+}
+
+pub(crate) fn pick_paths(
+    window: tauri::Window,
+    folder: bool,
+    multiple: bool,
+) -> super::Result<Vec<String>> {
     let owner = owner(&window)?;
     // SAFETY: The dialog owns its output item. Free the separately allocated path after copying it.
     apartment(|| unsafe {
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-        dialog.SetOptions(dialog.GetOptions()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)?;
-        dialog.SetTitle(w!("Choose a folder"))?;
+        let mut options = dialog.GetOptions()? | FOS_FORCEFILESYSTEM;
+        if multiple {
+            options |= windows::Win32::UI::Shell::FOS_ALLOWMULTISELECT;
+        }
+        dialog.SetOptions(if folder {
+            options | FOS_PICKFOLDERS
+        } else {
+            options
+        })?;
+        dialog.SetTitle(if folder {
+            w!("Choose a folder")
+        } else {
+            w!("Choose a file")
+        })?;
         if let Err(e) = dialog.Show(Some(owner)) {
             return if e.code() == ERROR_CANCELLED.to_hresult() {
-                Ok(None)
+                Ok(Vec::new())
             } else {
                 Err(e)
             };
         }
-        let path = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
-        let result = path.to_string();
-        CoTaskMemFree(Some(path.0.cast()));
-        Ok(Some(result?))
+        let items = dialog.GetResults()?;
+        (0..items.GetCount()?)
+            .map(|i| {
+                let path = items.GetItemAt(i)?.GetDisplayName(SIGDN_FILESYSPATH)?;
+                let result = path.to_string();
+                CoTaskMemFree(Some(path.0.cast()));
+                Ok(result?)
+            })
+            .collect()
     })
 }
 
@@ -67,7 +96,7 @@ pub(crate) fn reveal(path: &str) -> super::Result<()> {
     })
 }
 
-pub(super) fn recycle(window: tauri::Window, path: &str) -> super::Result<()> {
+pub(crate) fn recycle(window: tauri::Window, path: &str) -> super::Result<()> {
     let owner = owner(&window)?;
     // SAFETY: The shell receives only the validated item and a sink that vetoes permanent removal.
     apartment(|| unsafe {

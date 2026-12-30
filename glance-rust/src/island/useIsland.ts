@@ -1,3 +1,4 @@
+import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { adapterRate } from "../system/usageHistory";
@@ -13,20 +14,23 @@ type Sample = Pick<Snapshot, "adapters" | "logicalProcessors" | "totalBytes" | "
 export type Stats = Omit<Sample, "adapters"> & { down: number | null; up: number | null };
 type Mode = "strip" | "compact" | "expanded";
 
-export function useLayout(mode: Mode, hideFullscreen: boolean) {
+export function useLayout(mode: Mode, hideFullscreen: boolean, overtoneEnabled: boolean) {
   const previous = useRef(mode);
   const [foreground, setForeground] = useState("normal");
   useEffect(() => {
     let disposed = false;
     let timer: number;
+    let revision = 0;
     async function place() {
+      const current = ++revision;
+      clearTimeout(timer);
       try {
-        const state = await invoke<string>("island_layout", { mode, hideFullscreen });
-        if (!disposed) setForeground(state);
+        const state = await invoke<string>("island_layout", { mode, hideFullscreen, overtoneEnabled });
+        if (!disposed && current === revision) setForeground(state);
       } catch (error) {
         console.error(error);
       }
-      if (!disposed) timer = window.setTimeout(place, 1000);
+      if (!disposed && current === revision) timer = window.setTimeout(place, 1000);
     }
     // Keep the larger native bounds until the CSS contraction finishes.
     const shrinking = previous.current !== mode && (previous.current === "expanded" || mode === "strip");
@@ -34,8 +38,13 @@ export function useLayout(mode: Mode, hideFullscreen: boolean) {
     if (shrinking && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       timer = window.setTimeout(place, 300);
     } else void place();
-    return () => { disposed = true; clearTimeout(timer); };
-  }, [mode, hideFullscreen]);
+    const listener = overtoneEnabled ? listen("overtone-visibility", () => { if (!disposed) void place(); }) : undefined;
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      void listener?.then(remove => remove()).catch(console.error);
+    };
+  }, [mode, hideFullscreen, overtoneEnabled]);
   return foreground;
 }
 

@@ -12,6 +12,12 @@ test("invalid settings fall back independently without enabling window pinning",
   }
 });
 
+test("Overtone requires an explicit opt-in", () => {
+  expect(parseGeneral(null).overtone).toBe(false);
+  expect(parseGeneral('{"overtone":"true"}').overtone).toBe(false);
+  expect(parseGeneral('{"overtone":true}').overtone).toBe(true);
+});
+
 test("the island defaults to its own opacity and follows the app theme", () => {
   expect(parseGeneral('{"opacity":30,"islandOpacity":101,"islandTheme":42}')).toMatchObject({
     islandOpacity: 93, islandTheme: "", hideFullscreen: true,

@@ -13,19 +13,59 @@ interface Registration {
   explorer: boolean;
 }
 
+function RegistrationSettings() {
+  const cli = usePages().enabled("cli");
+  const [registration, setRegistration] = useState<Registration>();
+  const [saving, setSaving] = useState(false);
+  const [registrationError, setRegistrationError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void invoke<Registration>("registration_status").then(status => {
+      if (!active) return;
+      setRegistration(status);
+      setRegistrationError("");
+    }).catch(error => { if (active) setRegistrationError(String(error)); });
+    return () => { active = false; };
+  }, []);
+
+  async function register(kind: keyof Registration, enabled: boolean) {
+    setSaving(true);
+    try {
+      setRegistration(await invoke<Registration>("registration_set", { kind, enabled }));
+      setRegistrationError("");
+    } catch (error) {
+      setRegistrationError(String(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <>
+    <label className="general-row">
+      <span>Start with Windows<span className="details">Open Glance in the tray when you sign in</span></span>
+      <input type="checkbox" role="switch" aria-label="Start with Windows" checked={registration?.startup ?? false}
+        disabled={!registration || saving} onChange={event => void register("startup", event.target.checked)} />
+    </label>
+    <label className="general-row">
+      <span>Open CLI from Explorer<span className="details">{cli ? "Add Open CLI to folder and drive menus" :
+        "Enable CLI in Pages to open folders"}</span></span>
+      <input type="checkbox" role="switch" aria-label="Open CLI from Explorer" checked={registration?.explorer ?? false}
+        disabled={!registration || saving || (!cli && !registration.explorer)}
+        onChange={event => void register("explorer", event.target.checked)} />
+    </label>
+    {registrationError && <p role="alert" className="danger">{registrationError}</p>}
+  </>;
+}
+
 export function WindowsSettings({ children }: { children: ReactNode }) {
-  const { enabled } = usePages();
-  const cli = enabled("cli");
   const [bar, setBar] = useState<boolean>();
   const [barError, setBarError] = useState("");
   const [changingBar, setChangingBar] = useState(false);
   const [shortcut, setShortcut] = useState<Shortcut>();
   const [draft, setDraft] = useState("");
-  const [registration, setRegistration] = useState<Registration>();
-  const [saving, setSaving] = useState(false);
   const [applying, setApplying] = useState(false);
   const [shortcutError, setShortcutError] = useState("");
-  const [registrationError, setRegistrationError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -38,11 +78,6 @@ export function WindowsSettings({ children }: { children: ReactNode }) {
       setDraft(status.shortcut);
       setShortcutError(status.error ?? "");
     }).catch(error => { if (active) setShortcutError(String(error)); });
-    void invoke<Registration>("registration_status").then(status => {
-      if (!active) return;
-      setRegistration(status);
-      setRegistrationError("");
-    }).catch(error => { if (active) setRegistrationError(String(error)); });
     return () => { active = false; };
   }, []);
 
@@ -72,18 +107,6 @@ export function WindowsSettings({ children }: { children: ReactNode }) {
     }
   }
 
-  async function register(kind: keyof Registration, enabled: boolean) {
-    setSaving(true);
-    try {
-      setRegistration(await invoke<Registration>("registration_set", { kind, enabled }));
-      setRegistrationError("");
-    } catch (error) {
-      setRegistrationError(String(error));
-    } finally {
-      setSaving(false);
-    }
-  }
-
   const locked = !shortcut || shortcut.disabled || applying;
   return (
     <>
@@ -102,19 +125,7 @@ export function WindowsSettings({ children }: { children: ReactNode }) {
         <button className="action" disabled={locked || !draft.trim()}>Apply</button>
       </form>
       {shortcutError && <p role="alert" className="danger">{shortcutError}</p>}
-      <label className="general-row">
-        <span>Start with Windows<span className="details">Open in the tray when you sign in</span></span>
-        <input type="checkbox" role="switch" aria-label="Start with Windows" checked={registration?.startup ?? false}
-          disabled={!registration || saving} onChange={event => void register("startup", event.target.checked)} />
-      </label>
-      <label className="general-row">
-        <span>Open CLI from Explorer<span className="details">{cli ? "Add Open CLI to folder and drive menus" :
-          "Enable CLI in Pages to open folders"}</span></span>
-        <input type="checkbox" role="switch" aria-label="Open CLI from Explorer" checked={registration?.explorer ?? false}
-          disabled={!registration || saving || (!cli && !registration.explorer)}
-          onChange={event => void register("explorer", event.target.checked)} />
-      </label>
-      {registrationError && <p role="alert" className="danger">{registrationError}</p>}
+      <RegistrationSettings />
     </section>
     <section id="settings-island" className="page-settings" tabIndex={-1}>
       <h2>Top bar</h2>

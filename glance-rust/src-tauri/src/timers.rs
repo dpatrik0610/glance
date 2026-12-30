@@ -190,12 +190,7 @@ async fn show_alerts(app: AppHandle, mut receiver: mpsc::UnboundedReceiver<Alert
                 AlertEvent::Show(alert) => {
                     id += 1;
                     list.push((id, alert));
-                    // SAFETY: MB_OK selects the Windows default notification sound.
-                    if crate::system::notifications::sound(&app) {
-                        unsafe {
-                            windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(0);
-                        }
-                    }
+                    crate::system::notifications::play_sound(&app);
                 }
                 AlertEvent::Island(enabled) => island = enabled,
                 AlertEvent::Dismiss(key) => list.retain(|(n, _)| *n != key),

@@ -1,0 +1,42 @@
+[package]
+name = "overtone"
+version = "0.1.0"
+edition = "2024"
+description = "A click-through music bar for Windows: Spotify track, synced lyrics and a live waveform."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# Already part of `windows`; its macros and maths types need them by name.
+windows-core = "0.101.0"
+windows-numerics = "0.101.0"
+
+[dependencies.windows]
+version = "0.101.0"
+features = [
+    "Data_Json",
+    "Foundation",
+    "Foundation_Collections",
+    "Media_Control",
+    "Storage_Streams",
+    "Web_Http",
+    "Web_Http_Headers",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Direct3D_Fxc",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
+]

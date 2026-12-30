@@ -1,4 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { usePages } from "../layout/PageSettings";
 import { NotificationSettings } from "./NotificationSettings";
 import { WindowsSettings } from "./WindowsSettings";
 import type { Theme } from "../themes/theme";
@@ -59,6 +60,18 @@ export function useGeneral() {
   return settings;
 }
 
+export function OvertoneSwitch() {
+  const { overtone, save } = useGeneral();
+  const available = usePages().enabled("overtone");
+  return <label className="general-row">
+    <span>Enable Overtone<span className="details">{available
+      ? "Replace the top bar while Spotify plays. Synced lyrics use track details sent to LRCLIB."
+      : "Turn on Overtone in Features & sidebar first."}</span></span>
+    <input type="checkbox" role="switch" aria-label="Enable Overtone" disabled={!available}
+      checked={available && overtone} onChange={event => save({ overtone: event.target.checked })} />
+  </label>;
+}
+
 export function GeneralSettings({ themes }: { themes: Theme[] }) {
   const settings = useGeneral();
   const { save, pending, windowError, saveError } = settings;
@@ -79,6 +92,7 @@ export function GeneralSettings({ themes }: { themes: Theme[] }) {
   return (
     <>
       {isTauri() && <WindowsSettings>
+        <OvertoneSwitch />
         <label className="general-row">
           Hide in fullscreen
           <input type="checkbox" role="switch" checked={settings.hideFullscreen}

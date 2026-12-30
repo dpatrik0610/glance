@@ -4,7 +4,7 @@ import { ShellNavigation } from "./ShellNavigation";
 import { Reading } from "../timer/Watch";
 import { Icon } from "../Icon";
 import { GlanceIcon, GlanceMark } from "../components/GlanceMark";
-import { developerPages, googlePages, lifePages, monitorPages, toolPages, settingsPage, type NavigationPage, type PageId } from "./pages";
+import { developerPages, googlePages, lifePages, musicPages, monitorPages, todayPage, toolPages, settingsPage, type NavigationPage, type PageId } from "./pages";
 
 function NavigationGroup({ id, label, pages, page, onSelect }: {
   id: string;
@@ -51,8 +51,15 @@ export function Sidebar({ page, onSelect, collapsed }: {
           </div>
         </div>
         <div className="sidebar-pages">
+          {inSidebar(todayPage) && (
+            <button className="nav-item" title={todayPage.label} aria-label={todayPage.label}
+              aria-current={page === todayPage.id ? "page" : undefined} onClick={() => onSelect(todayPage.id)}>
+              <Icon name={todayPage.icon} /><span>{todayPage.label}</span>
+            </button>
+          )}
           <NavigationGroup id="monitor-pages" label="Monitor" pages={monitorPages.filter(inSidebar)} page={page} onSelect={onSelect} />
           <NavigationGroup id="life-pages" label="Life" pages={lifePages.filter(inSidebar)} page={page} onSelect={onSelect} />
+          <NavigationGroup id="music-pages" label="Music" pages={musicPages.filter(inSidebar)} page={page} onSelect={onSelect} />
           <NavigationGroup id="google-pages" label="Google" pages={googlePages.filter(inSidebar)} page={page} onSelect={onSelect} />
           <NavigationGroup id="tool-pages" label="Tools" pages={toolPages.filter(inSidebar)} page={page} onSelect={onSelect} />
           <NavigationGroup id="developer-pages" label="Developer tools" pages={developerPages.filter(inSidebar)} page={page} onSelect={onSelect} />

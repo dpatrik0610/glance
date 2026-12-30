@@ -15,10 +15,14 @@ import { useThemes } from "./themes/useThemes";
 import { TimerProvider } from "./timer/TimerProvider";
 import "./App.css";
 
+const TodayPage = lazy(() => import("./today/TodayPage"));
 const ColorPage = lazy(() => import("./color/ColorPage"));
 const ClipboardPage = lazy(() => import("./clipboard/ClipboardPage"));
 const WeatherPage = lazy(() => import("./weather/WeatherPage"));
+const BoardPage = lazy(() => import("./board/BoardPage"));
+const CalendarPage = lazy(() => import("./calendar/CalendarPage"));
 const MapsPage = lazy(() => import("./maps/MapsPage"));
+const OvertonePage = lazy(() => import("./music/OvertonePage"));
 const MusicPage = lazy(() => import("./music/MusicPage"));
 const MoneyPage = lazy(() => import("./money/MoneyPage"));
 const PortsPage = lazy(() => import("./ports/PortsPage"));
@@ -58,7 +62,9 @@ export default function App() {
   const showSettings = page === "settings";
   const [cloudFocus, setCloudFocus] = useState<{ group: import("./developer/CloudflarePage").CloudGroup; revision: number }>({ group: "apps", revision: 0 });
   const [moneyTab, setMoneyTab] = useState<MoneyTab>("money-budget");
-  const money = useMoney(page === "money" || (showSettings && settings.enabled("money")));
+  const [calendarDay, setCalendarDay] = useState<Date>();
+  const money = useMoney(page === "money" ||
+    (page === "today" && (settings.enabled("money-budget") || settings.enabled("money-bills"))) || (showSettings && settings.enabled("money")));
 
   useEffect(() => {
     try {
@@ -83,6 +89,7 @@ export default function App() {
 
   function select(next: PageId) {
     setPage(next);
+    if (next !== "calendar") setCalendarDay(undefined);
     if (next === "settings") setSettingsVisited(true);
     else if (next === "cli") setCliVisited(true);
     else if (next === "analysis") setAnalysisVisited(true);
@@ -95,6 +102,12 @@ export default function App() {
     setNavigationOpen(false);
     select("cli");
   });
+
+  const todayProps = {
+    money, select,
+    openCalendar(day: Date) { setCalendarDay(day); select("calendar"); },
+    openMoney(tab: MoneyTab) { setMoneyTab(tab); select("money"); },
+  };
 
   const navigation = {
     collapsed: sidebarCollapsed,
@@ -123,8 +136,20 @@ export default function App() {
             </Activity>
             {settings.enabled("notes") && (
               <Suspense fallback={page === "notes" || page === "tasks" ? <PageLoader title={page === "tasks" ? "Tasks" : "Notes"} /> : null}>
-                <Notes page={page} onOpen={() => select("notes")} />
+                <Notes page={page} onOpen={() => select("notes")} renderPage={page === "board" ? ({ notes }, reveal) => (
+                  <Suspense fallback={<PageLoader title="Board" />}><BoardPage stats={settings.enabled("system-live")} notes={notes} reveal={reveal} /></Suspense>
+                ) : page === "calendar" ? ({ notes }, reveal) => (
+                  <Suspense fallback={<PageLoader title="Calendar" />}><CalendarPage initialDay={calendarDay} notes={notes} reveal={reveal} /></Suspense>
+                ) : page === "today" ? (store, reveal) => (
+                  <Suspense fallback={<PageLoader title="Today" />}><TodayPage {...todayProps} store={store} reveal={reveal} /></Suspense>
+                ) : undefined} />
               </Suspense>
+            )}
+            {page === "today" && !settings.enabled("notes") && (
+              <Suspense fallback={<PageLoader title="Today" />}><TodayPage {...todayProps} /></Suspense>
+            )}
+            {page === "board" && !settings.enabled("notes") && (
+              <Suspense fallback={<PageLoader title="Board" />}><BoardPage stats={settings.enabled("system-live")} notes={[]} /></Suspense>
             )}
             {page === "clipboard" && (
               <Suspense fallback={<PageLoader title="Clipboard" />}><ClipboardPage /></Suspense>
@@ -141,11 +166,17 @@ export default function App() {
             {page === "password" && (
               <Suspense fallback={<PageLoader title="Password" />}><PasswordPage /></Suspense>
             )}
+            {page === "calendar" && !settings.enabled("notes") && (
+              <Suspense fallback={<PageLoader title="Calendar" />}><CalendarPage initialDay={calendarDay} notes={[]} /></Suspense>
+            )}
             {page === "maps" && (
               <Suspense fallback={<PageLoader title="Maps" />}><MapsPage covered={navigationOpen} /></Suspense>
             )}
             {page === "weather" && (
               <Suspense fallback={<PageLoader title="Weather" />}><WeatherPage /></Suspense>
+            )}
+            {page === "overtone" && (
+              <Suspense fallback={<PageLoader title="Overtone" />}><OvertonePage /></Suspense>
             )}
             {page === "music" && (
               <Suspense fallback={<PageLoader title="Now Playing" />}><MusicPage /></Suspense>

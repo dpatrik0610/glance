@@ -1,3 +1,4 @@
+pub(crate) mod duplicates;
 use crate::disk_scan::shell;
 use serde::Serialize;
 use std::{
@@ -34,6 +35,7 @@ pub(crate) struct Folders(Mutex<Selection>);
 struct Selection {
     roots: [Option<PathBuf>; 2],
     dropped: Vec<String>,
+    duplicates: duplicates::Search,
     cancelled: Arc<AtomicBool>,
 }
 
@@ -61,7 +63,7 @@ pub(crate) fn listen_for_drops(window: &tauri::WebviewWindow) -> tauri::Result<(
                     return Ok(());
                 }
                 let mut paths = Vec::new();
-                for index in 0..count.min(2) {
+                for index in 0..count {
                     let file = items.GetValueAtIndex(index)?.cast::<ICoreWebView2File>()?;
                     let mut path = PWSTR::null();
                     file.Path(&mut path)?;
@@ -162,6 +164,15 @@ fn equal(
     }
     let mut left = File::open(roots[0].join(&a.path))?;
     let mut right = File::open(roots[1].join(&b.path))?;
+    equal_files(&mut left, &mut right, cancelled, buffer)
+}
+
+fn equal_files(
+    left: &mut File,
+    right: &mut File,
+    cancelled: &AtomicBool,
+    buffer: &mut [u8],
+) -> io::Result<bool> {
     let (x, y) = buffer.split_at_mut(buffer.len() / 2);
     while !cancelled.load(Ordering::Relaxed) {
         let n = left.read(x)?;
@@ -213,30 +224,7 @@ pub(crate) async fn compare_pick(
     side: usize,
     dropped: bool,
 ) -> Result<Vec<String>> {
-    let pending = if dropped {
-        Some(std::mem::take(
-            &mut folders.0.lock().map_err(|_| STALE)?.dropped,
-        ))
-    } else {
-        None
-    };
-    let (paths, roots) = tauri::async_runtime::spawn_blocking(move || -> Result<_> {
-        let paths = match pending {
-            Some(paths) => paths,
-            None => shell::pick(window)?.into_iter().collect(),
-        };
-        let mut roots = Vec::new();
-        for path in &paths {
-            let root = fs::canonicalize(path).map_err(|e| e.to_string())?;
-            if !root.is_dir() {
-                return Err("Drop folders here. For files, use the Files tab.".into());
-            }
-            roots.push(root);
-        }
-        Ok((paths, roots))
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let (paths, roots) = pick_roots(window, &folders, dropped, false).await?;
     if !roots.is_empty() {
         let start = if roots.len() == 2 { 0 } else { side };
         let mut selection = folders.0.lock().map_err(|_| STALE)?;
@@ -248,12 +236,56 @@ pub(crate) async fn compare_pick(
     Ok(paths)
 }
 
+async fn pick_roots(
+    window: tauri::Window,
+    folders: &Folders,
+    dropped: bool,
+    multiple: bool,
+) -> Result<(Vec<String>, Vec<PathBuf>)> {
+    let pending = if dropped {
+        Some(std::mem::take(
+            &mut folders.0.lock().map_err(|_| STALE)?.dropped,
+        ))
+    } else {
+        None
+    };
+    tauri::async_runtime::spawn_blocking(move || -> Result<_> {
+        let paths = match pending {
+            Some(paths) => paths,
+            None => shell::pick_paths(window, true, multiple)?,
+        };
+        if !multiple && paths.len() > 2 {
+            return Err(STALE.into());
+        }
+        let mut roots = Vec::new();
+        for path in &paths {
+            let root = fs::canonicalize(path).map_err(|e| e.to_string())?;
+            if !root.is_dir() {
+                return Err("Drop folders here. For files, use the Files tab.".into());
+            }
+            roots.push(root);
+        }
+        Ok((paths, roots))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
-pub(crate) fn compare_clear(folders: State<'_, Folders>, reset: bool) -> Result<()> {
+pub(crate) fn compare_clear(
+    folders: State<'_, Folders>,
+    reset: bool,
+    closing: Option<bool>,
+) -> Result<()> {
     let mut selection = folders.0.lock().map_err(|_| STALE)?;
     selection.cancelled.store(true, Ordering::Relaxed);
     if reset {
-        *selection = Selection::default();
+        selection.roots = [None, None];
+        selection.dropped.clear();
+    }
+    if closing == Some(true) {
+        selection.duplicates.cancel();
+        selection.duplicates = duplicates::Search::default();
     }
     Ok(())
 }

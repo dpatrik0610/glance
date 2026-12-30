@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Page, TabPanel } from "../layout/Page";
 import { compareTabs } from "../layout/pages";
 import { usePages } from "../layout/PageSettings";
+import { Duplicates } from "./Duplicates";
 import { FolderCompare } from "./FolderCompare";
 import { DropCard } from "./DropCard";
 import type { Comparison } from "./compare";
@@ -34,7 +35,7 @@ export default function ComparePage() {
   const { enabled } = usePages();
   const tabs = compareTabs.filter(tab => enabled(tab.id));
   const [selected, select] = useState(tabs[0].id);
-  useEffect(() => () => { void invoke("compare_clear", { reset: true }); }, []);
+  useEffect(() => () => { void invoke("compare_clear", { reset: true, closing: true }); }, []);
   const [[left, right], setFiles] = useState<[File?, File?]>([]);
   const [result, setResult] = useState<Comparison>();
   const patch = result?.patch;
@@ -80,6 +81,9 @@ export default function ComparePage() {
           setFiles(files);
           select("compare-files");
         } : undefined} />
+      </TabPanel>}
+      {enabled("compare-duplicates") && <TabPanel id="compare-duplicates" active={selected === "compare-duplicates"}>
+        <Duplicates />
       </TabPanel>}
     </Page>
   );

@@ -17,6 +17,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+overtone = { path = "overtone" }
+sha2 = "0.11"
+getrandom = "0.4"
+url = "2"
 futures-util = { version = "0.3", default-features = false }
 ntapi = "0.4"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "stream", "json"] }
@@ -27,7 +31,7 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 tempfile = "3"
 time = { version = "0.3", features = ["parsing", "formatting"] }
-tokio = { version = "1", features = ["rt", "sync", "time"] }
+tokio = { version = "1", features = ["rt", "sync", "time", "net", "io-util"] }
 wry = { version = "0.58", default-features = false }
 webview2-com = "0.39"
 winreg = { version = "0.56", features = ["transactions"] }

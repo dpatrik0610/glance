@@ -6,12 +6,17 @@ export const monitorPages = [
   { id: "disk", label: "Disk", icon: "disk" },
 ] as const;
 
+export const todayPage = { id: "today", label: "Today", icon: "today" } as const;
 export const lifePages = [
   { id: "money", label: "Money", icon: "money" },
   { id: "weather", label: "Weather", icon: "weather" },
+] as const;
+export const musicPages = [
   { id: "music", label: "Now Playing", icon: "music" },
+  { id: "overtone", label: "Overtone", icon: "waveform" },
 ] as const;
 export const googlePages = [
+  { id: "calendar", label: "Calendar", icon: "calendar" },
   { id: "maps", label: "Maps", icon: "maps" },
 ] as const;
 export const moneyTabs = [
@@ -23,6 +28,7 @@ export const moneyTabs = [
 export type MoneyTab = typeof moneyTabs[number]["id"];
 export const toolPages = [
   { id: "notes", label: "Notes", icon: "notes" },
+  { id: "board", label: "Board", icon: "board" },
   { id: "tasks", label: "Tasks", icon: "check" },
   { id: "clipboard", label: "Clipboard", icon: "clipboard" },
   { id: "timer", label: "Timer", icon: "timer" },
@@ -39,7 +45,7 @@ export const developerPages = [
   { id: "json", label: "JSON", icon: "code" },
 ] as const;
 export const settingsPage = { id: "settings", label: "Settings", icon: "settings" } as const;
-export const pages = [...monitorPages, ...lifePages, ...googlePages, ...toolPages, ...developerPages, settingsPage] as const;
+export const pages = [...monitorPages, todayPage, ...lifePages, ...musicPages, ...googlePages, ...toolPages, ...developerPages, settingsPage] as const;
 
 export type MonitorPage = Exclude<typeof monitorPages[number]["id"], "analysis" | "startup">;
 export type NavigationPage = typeof pages[number];
@@ -57,13 +63,14 @@ export const diskTabs = [
 export const compareTabs = [
   { id: "compare-files", label: "Files", icon: "copy" },
   { id: "compare-folders", label: "Folders", icon: "folder" },
+  { id: "compare-duplicates", label: "Duplicates", icon: "copy" },
 ] as const;
 export const passwordTabs = [
   { id: "password-generator", label: "Generator", icon: "key" },
   { id: "password-hash", label: "Hash", icon: "code" },
 ] as const;
 const [system, ...otherMonitors] = monitorPages;
-export const features = [system, ...systemTabs, ...otherMonitors, ...diskTabs, ...lifePages, ...moneyTabs, ...googlePages, ...toolPages.flatMap(page =>
+export const features = [system, ...systemTabs, ...otherMonitors, ...diskTabs, todayPage, ...lifePages, ...moneyTabs, ...musicPages, ...googlePages, ...toolPages.flatMap(page =>
   [page, ...(page.id === "compare" ? compareTabs : page.id === "password" ? passwordTabs : [])]
 ), ...developerPages];
 export type FeatureId = typeof features[number]["id"];
@@ -73,7 +80,7 @@ export const parent: Partial<Record<FeatureId, FeatureId>> = {
   "money-budget": "money", "money-bills": "money", "money-exchange": "money", "money-stocks": "money",
   "disk-clean": "disk", "disk-scan": "disk",
   "password-generator": "password", "password-hash": "password",
-  "compare-files": "compare", "compare-folders": "compare",
+  "compare-files": "compare", "compare-folders": "compare", "compare-duplicates": "compare",
 };
 
 export interface Preferences {

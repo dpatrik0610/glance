@@ -1,4 +1,6 @@
 mod analysis;
+mod calendar;
+mod protected;
 mod clipboard;
 mod compare;
 mod desktop;
@@ -21,6 +23,21 @@ mod terminal;
 mod timers;
 
 use tauri::{Emitter, Manager};
+
+#[tauri::command]
+fn overtone_settings() -> Vec<overtone::Setting> {
+    overtone::settings()
+}
+
+#[tauri::command]
+fn overtone_update(key: String, value: f32) -> Result<(), String> {
+    overtone::update(&key, value)
+}
+
+#[tauri::command]
+fn overtone_live() -> overtone::Live {
+    overtone::live()
+}
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -54,6 +71,9 @@ pub fn run() -> tauri::Result<()> {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            overtone_settings,
+            overtone_update,
+            overtone_live,
             desktop::island::top_bar,
             desktop::island::island_layout,
             desktop::island::island_open,
@@ -61,6 +81,7 @@ pub fn run() -> tauri::Result<()> {
             system::island_stats,
             desktop::shortcut::shortcut_status,
             maps::map_layout,
+            calendar::calendar,
             media::media_watch,
             media::media_stop,
             media::media_control,
@@ -87,6 +108,11 @@ pub fn run() -> tauri::Result<()> {
             compare::compare_clear,
             compare::compare_reveal,
             compare::compare_read,
+            compare::duplicates::duplicate_roots,
+            compare::duplicates::duplicate_scan,
+            compare::duplicates::duplicate_cancel,
+            compare::duplicates::duplicate_reveal,
+            compare::duplicates::duplicate_recycle,
             desktop::shortcut::shortcut_set,
             notes::legacy_notes,
             notes::sync_stickies,

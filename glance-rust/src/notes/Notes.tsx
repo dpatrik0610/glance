@@ -48,8 +48,13 @@ function useReminder(notes: Note[]) {
   return note && item && { note, item };
 }
 
-export default function Notes({ page, onOpen }: { page: PageId; onOpen: () => void }) {
-  const { notes, status, put, update, reload, failed, retrySave } = useNotes();
+export default function Notes({ page, onOpen, renderPage }: {
+  page: PageId;
+  onOpen: () => void;
+  renderPage?: (store: ReturnType<typeof useNotes>, reveal: (id: string) => void) => React.ReactNode;
+}) {
+  const store = useNotes();
+  const { notes, status, put, update, reload, failed, retrySave } = store;
   const menu = useContextMenu<string | null>();
   const target = notes.find(n => n.Id === menu.target);
   const [removing, setRemoving] = useState("");
@@ -97,6 +102,7 @@ export default function Notes({ page, onOpen }: { page: PageId; onOpen: () => vo
     <button title="Dismiss reminder" onClick={dismiss}><Icon name="close" /></button>
   </aside>;
 
+  if (renderPage) return <>{alert}{renderPage(store, id => { open(id); onOpen(); })}</>;
   if (page !== "notes" && page !== "tasks") return alert || null;
   const title = page === "tasks" ? "Tasks" : "Notes";
   if (status !== "ready") return <Page title={title}>{status === "loading" ? "Loading notes…" :

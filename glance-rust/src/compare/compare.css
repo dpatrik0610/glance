@@ -52,3 +52,21 @@
 .folder-results [data-kind="Only left"], .folder-results [data-kind="Unreadable"] { color: var(--danger); }
 .folder-results [data-kind="Only right"] { color: var(--success); }
 .folder-results [data-kind="Different"] { color: var(--accent); }
+.duplicate-pickers { display: flex; gap: 14px; align-items: stretch; }
+.duplicate-pickers .compare-file { flex: 1; height: 116px; }
+.duplicate-roots { flex: 2; min-width: 0; overflow: auto; max-height: 116px; }
+.duplicate-roots > div, .duplicate-file, .duplicates .folder-results header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+}
+.duplicate-roots > div { padding: 2px 6px; }
+.duplicate-roots span, .duplicate-file span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.duplicates .folder-results header { background: var(--track); flex-wrap: wrap; }
+.duplicates .folder-results header span { flex: 1; color: var(--muted); }
+.duplicate-file:hover { background: var(--card); }
+.duplicate-file b { color: var(--accent); }
+.duplicate-file small { margin-top: 3px; }
+.duplicates .compare-status { flex-wrap: wrap; flex-shrink: 0; }
+.duplicates .compare-status span { flex-basis: 150px; }

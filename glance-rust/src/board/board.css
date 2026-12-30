@@ -1,0 +1,139 @@
+.boards, .board-space, .board-canvas { min-height: 0; height: 100%; }
+.boards { display: flex; flex-direction: column; gap: 9px; }
+.board-space { flex: 1; position: relative; }
+.board-tabs, .board-tools, .board-zoom, .board-find, .board-stat, .board-tags, .board-palette {
+  display: flex; align-items: center; gap: 4px;
+}
+.board-tabs, .board-tools { flex-wrap: wrap; font-size: 14px; }
+.board-tabs .page-tabs { max-width: 65%; }
+.board-import, .board-find, .board-stat strong { margin-left: auto; }
+.board-tools { border-top: 1px solid var(--border); padding-top: 9px; }
+.board-tools select, .board-edit select {
+  color: var(--text); background: var(--card); border: 0; border-radius: 8px; padding: 7px; cursor: pointer; font: inherit;
+}
+.boards option { color: var(--text); background: var(--surface); }
+.board-tools button[aria-pressed=true], button.board-new, .board-prompt .primary {
+  background: var(--track); color: var(--accent); font-weight: 600; border-color: color-mix(in srgb,var(--accent) 25%, transparent);
+}
+.board-tools button[title^=Undo], .board-tools button[title^=Redo] { font-size: 21px; line-height: 1; padding-inline: 6px; }
+.board-find { color: var(--muted); padding: 0 7px; background: var(--card); border-radius: 9px; }
+.board-find input, .board-edit :is(input,textarea), .board-prompt input {
+  font: inherit; background: transparent; padding: 6px; color: var(--text); border: 0; min-width: 0;
+}
+.board-find input { width: clamp(110px,13vw,230px); }
+.board-find button { padding: 3px; color: var(--accent); }
+.board-canvas {
+  position: relative; overflow: hidden; border-radius: 15px; border: 1px solid var(--border);
+  background: radial-gradient(ellipse at 42% 34%,var(--card),transparent 80%),color-mix(in srgb,var(--bg) 35%,transparent);
+  --xy-edge-stroke: color-mix(in srgb,var(--accent) 68%,var(--muted));
+  --xy-edge-stroke-selected: var(--accent); --xy-edge-stroke-width: 2;
+  --xy-connectionline-stroke: var(--accent); --xy-connectionline-stroke-width: 2;
+  --xy-edge-label-color: var(--text); --xy-edge-label-background-color: var(--surface);
+  --xy-selection-background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  --xy-selection-border: 1px solid var(--accent);
+}
+.board-canvas .react-flow__selection { border-radius: 4px; }
+.board-canvas .react-flow__nodesselection-rect {
+  border-radius: 13px; border-style: dashed; background: transparent; cursor: grab;
+}
+.board-gestures {
+  position: absolute; z-index: 4; left: 210px; bottom: 23px; color: var(--muted); pointer-events: none;
+}
+@media (max-width: 860px) { .board-gestures { display: none; } }
+.board-empty {
+  position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px;
+  pointer-events: none; color: var(--muted); font-size: 14px;
+}
+.board-empty h2 { color: var(--text); font-size: 18px; }
+.board-empty svg { margin-bottom: 12px; color: var(--accent); stroke-width: 1.6; }
+.board-empty rect { fill: var(--track); }
+.board-zoom {
+  position: absolute; z-index: 8; bottom: 12px; left: 12px; border-radius: 12px; padding: 3px;
+  background: var(--surface); box-shadow: 0 4px 16px #0002; border: 1px solid var(--border); font-size: 13px;
+}
+.board-zoom button { padding: 4px 9px; }
+.board-lines { position: absolute; width: 1px; height: 1px; overflow: visible; pointer-events: none;
+  fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.board-pen { position: absolute; inset: 0; cursor: crosshair; z-index: 7; touch-action: none; }
+.board-card {
+  height: 100%; min-height: 78px; border-radius: 13px; overflow: hidden; position: relative;
+  background: linear-gradient(125deg,color-mix(in srgb,var(--tint) 11%,transparent),transparent 85%), var(--surface);
+  border: 1px solid color-mix(in srgb,var(--tint) 33%,var(--border)); box-shadow: 0 4px 14px #0002;
+}
+.board-card::before { content: ""; position: absolute; left: 16px; height: 3px; width: 34px; background: var(--tint); border-radius: 0 0 6px 6px; }
+.board-frame-preview {
+  display: none; position: absolute; pointer-events: none; border-radius: 12px;
+  background: var(--card); border: 1px dashed color-mix(in srgb,var(--accent) 55%,transparent);
+}
+.board-card[data-kind=group]::before { display: none; }
+.board-card[data-kind=group] .board-paper { padding: 8px 14px; }
+.board-card[data-kind=group] strong {
+  color: color-mix(in srgb,var(--muted) 78%,var(--tint)); font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.board-card[data-kind=group] .board-edit { height: auto; padding: 6px; flex-direction: row; }
+.board-card[data-kind=group] input { flex: 1; }
+.board-card[data-match=false] { opacity: .35; }
+.selected > .board-card, .board-card[data-match=true], .board-card:focus-within {
+  border-color: var(--tint); box-shadow: 0 0 0 3px color-mix(in srgb,var(--tint) 16%,transparent),0 6px 22px #0003;
+}
+.board-canvas .board-card[data-kind=group] {
+  background: color-mix(in srgb,var(--tint) 3%,transparent); box-shadow: none;
+  border: 1px dashed color-mix(in srgb,var(--tint) 25%,var(--border));
+}
+.board-canvas .selected > .board-card[data-kind=group] { border-style: solid; }
+.board-canvas .react-flow__node:has([data-kind=group]) .react-flow__resize-control.line { border-color: transparent !important; }
+.board-paper, .board-edit { padding: 15px; height: 100%; overflow: auto; overflow-wrap: anywhere; }
+.board-paper { max-height: 460px; }
+.react-flow__node[style*="height:"] .board-paper { max-height: none; }
+.board-paper > strong { display: block; margin-bottom: 6px; font-size: 16px; }
+.board-paper .note-preview { user-select: none; font-size: 14px; }
+.board-paper .note-preview > :last-child { margin-bottom: 0; }
+.board-paper img { display: block; max-width: 100%; max-height: 100%; margin: auto; border-radius: 6px; }
+.board-paper em, .board-lock { color: var(--muted); }
+.board-lock { position: absolute; right: 6px; top: 6px; pointer-events: none; }
+.board-link, .board-tags button { text-align: left; color: var(--tint); padding: 2px 6px; max-width: 100%; }
+.board-tags { flex-wrap: wrap; margin-top: 10px; }
+.board-tags button { border-radius: 12px; background: color-mix(in srgb,var(--tint) 10%,transparent); font-size: 12px; }
+.board-stat { gap: 9px; }
+.board-stat strong { color: var(--tint); font-size: 22px; font-variant-numeric: tabular-nums; }
+.board-edit { display: flex; flex-direction: column; gap: 5px; background: var(--surface); }
+.board-edit input { font-weight: 600; border-bottom: 1px solid var(--border); }
+.board-edit textarea { flex: 1; min-height: 90px; resize: none; }
+.board-edit :is(input,textarea):focus { outline: none; background: var(--card); border-radius: 6px; }
+.board-edit button { align-self: end; color: var(--accent); }
+.board-canvas .react-flow__handle {
+  width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--surface);
+  background: var(--accent); opacity: .12; z-index: 4;
+}
+.board-canvas .react-flow__handle.board-extra-point { opacity: 0; }
+.board-canvas .react-flow__node:is(:hover,.selected) .react-flow__handle,
+.board-canvas .react-flow__handle:is(.connectingfrom,.connectingto,.valid) { opacity: 1; }
+.board-canvas .react-flow__handle:hover { box-shadow: 0 0 0 6px var(--track); }
+.board-canvas .react-flow__resize-control.handle:not(.top.left,.top.right,.bottom.left,.bottom.right) { opacity: 0; }
+.board-canvas .react-flow__resize-control.handle { border-radius: 50%; width: 9px; height: 9px; }
+.board-canvas .react-flow__edge .react-flow__edge-text { fill: var(--text); font-size: 13px; }
+.board-canvas .react-flow__edge-textbg { fill: var(--surface); }
+.board-canvas .react-flow__edge:hover .react-flow__edge-path { stroke: var(--accent); stroke-width: 3; }
+.board-canvas .react-flow__edge.selected .react-flow__edgeupdater { fill: var(--accent); fill-opacity: .65; }
+.board-palette { gap: 7px; padding: 9px; }
+.context-menu:popover-open .board-palette button { width: 18px; height: 18px; padding: 0; border-radius: 50%; }
+.board-prompt { color: var(--text); background: var(--surface); border-radius: 16px; padding: 22px; border: 1px solid var(--border); }
+.board-prompt::backdrop { background: #0005; backdrop-filter: blur(4px); }
+.board-prompt form { text-align: right; }
+.board-prompt label { display: block; text-align: left; font-weight: 600; }
+.board-prompt input { display: block; width: min(320px,65vw); margin: 14px 0 20px; border-radius: 6px; background: var(--card); }
+.board-kanban { height: 100%; display: flex; gap: 14px; overflow: auto; }
+.board-kanban section { flex: 1 0 268px; max-width: 420px; padding: 6px; border-top: 2px solid var(--track); overflow: auto; }
+.board-kanban section[data-over=true] { background: var(--card); border-color: var(--accent); }
+.board-kanban header { display: flex; justify-content: space-between; font-weight: 600; }
+.board-kanban small { color: var(--muted); }
+.board-kanban [data-card] { margin: 10px 0; cursor: grab; }
+.board-kanban > button { align-self: start; }
+@media (prefers-reduced-motion: no-preference) {
+  .board-card, .board-prompt, .board-empty { animation: board-in 240ms var(--motion-ease); }
+  .board-card, .board-canvas .react-flow__handle, .board-kanban section { transition: opacity 160ms, box-shadow 180ms, border-color 180ms, background-color 180ms; }
+  .board-canvas .react-flow__edge.selected .react-flow__edge-path { stroke-dasharray: 8 5; animation: board-flow .65s linear 3; }
+  @keyframes board-flow { to { stroke-dashoffset: -26; } }
+  @keyframes board-in { from { opacity: 0; translate: 0 6px; scale: .97; } }
+}

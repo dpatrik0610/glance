@@ -1,5 +1,5 @@
 use tauri::{
-    AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
+    Emitter, AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
 use windows_sys::Win32::{
@@ -29,6 +29,7 @@ fn show(app: &AppHandle) -> tauri::Result<()> {
         if matches!(event, tauri::WindowEvent::Destroyed) {
             handle.state::<crate::media::Watch>().stop_window(LABEL);
             crate::system::stop_island_stats();
+            overtone::enable(false, || {});
         }
     });
     Ok(())
@@ -148,9 +149,19 @@ pub(crate) fn island_layout(
     window: WebviewWindow,
     mode: Mode,
     hide_fullscreen: bool,
+    overtone_enabled: bool,
 ) -> Result<&'static str, String> {
     if window.label() != LABEL {
         return Err("Invalid window".into());
+    }
+    let island = window.clone();
+    if overtone::enable(overtone_enabled, move || {
+        let _ = island.emit("overtone-visibility", ());
+    }) {
+        if window.is_visible().map_err(|e| e.to_string())? {
+            window.hide().map_err(|e| e.to_string())?;
+        }
+        return Ok("overtone");
     }
     layout(&window, mode, hide_fullscreen).map_err(|e| e.to_string())
 }

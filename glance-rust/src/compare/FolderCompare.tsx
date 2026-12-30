@@ -3,30 +3,7 @@ import { useState } from "react";
 import { Icon } from "../Icon";
 import { bytes } from "../system/format";
 import { DropCard } from "./DropCard";
-
-type WebView = EventTarget & {
-  postMessageWithAdditionalObjects(message: unknown, files: File[]): void;
-};
-
-function sendFolders(files: File[]) {
-  const view = (window as Window & { chrome?: { webview?: WebView } }).chrome?.webview;
-  const fallback = "Folder drop unavailable. Click the card to choose a folder.";
-  if (!view?.postMessageWithAdditionalObjects) throw new Error(fallback);
-  return new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(() => {
-      view.removeEventListener("message", ready);
-      reject(new Error(fallback));
-    }, 3000);
-    const ready = (event: Event) => {
-      if ((event as MessageEvent).data !== "compare-drop-ready") return;
-      window.clearTimeout(timer);
-      view.removeEventListener("message", ready);
-      resolve();
-    };
-    view.addEventListener("message", ready);
-    view.postMessageWithAdditionalObjects({ type: "compare-folders" }, files);
-  });
-}
+import { sendFolders } from "./sendFolders";
 
 type Entry = { path: string; size: number; modified: number | null };
 type Pair = { files: [Entry | null, Entry | null]; kind: "Only left" | "Only right" | "Different" | "Unreadable" };

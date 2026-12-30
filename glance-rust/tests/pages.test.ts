@@ -1,16 +1,25 @@
 import { expect, test } from "bun:test";
-import { pageAccess, pages, parsePreferences, toolPages } from "../src/layout/pages";
+import { musicPages, pageAccess, pages, parsePreferences, toolPages } from "../src/layout/pages";
 
-test("Compare stays in Tools while either tab is enabled", () => {
+test("Music pages can be hidden or disabled independently", () => {
+  const access = pageAccess(parsePreferences('{"hidden":["music"],"off":["overtone"]}'));
+  expect(musicPages.filter(access.inSidebar)).toEqual([]);
+  expect(musicPages.filter(access.available).map(page => page.id)).toEqual(["music"]);
+  expect(access.enabled("overtone")).toBe(false);
+});
+
+test("Compare stays in Tools while any tab is enabled", () => {
   const compare = toolPages.find(page => page.id === "compare")!;
   const prefs = parsePreferences('{"off":["compare-files"]}');
   expect(pageAccess(prefs).available(compare)).toBe(true);
   prefs.off.push("compare-folders");
+  expect(pageAccess(prefs).available(compare)).toBe(true);
+  prefs.off.push("compare-duplicates");
   expect(pageAccess(prefs).available(compare)).toBe(false);
 });
 
 test("hidden pages stay searchable and Settings is always reachable", () => {
-  const prefs = parsePreferences('{"hidden":["network","settings","unknown"],"off":["system","disk","notes","clipboard","weather","maps","music","timer","color","cli","git","docker","cloudflare","ports","money","json","compare","password"]}');
+  const prefs = parsePreferences('{"hidden":["network","settings","unknown"],"off":["system","disk","today","notes","board","clipboard","weather","maps","calendar","music","overtone","timer","color","cli","git","docker","cloudflare","ports","money","json","compare","password"]}');
   const access = pageAccess(prefs);
   expect(pages.filter(access.available).map(page => page.id)).toEqual(["network", "settings"]);
   expect(pages.filter(access.inSidebar).map(page => page.id)).toEqual(["settings"]);
