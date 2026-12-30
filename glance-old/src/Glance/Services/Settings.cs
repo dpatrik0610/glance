@@ -165,6 +165,33 @@ public class Settings
     static readonly string[] MenuKeys =
         [@"Software\Classes\Directory\Background\shell\GlanceCli", @"Software\Classes\Directory\shell\GlanceCli", @"Software\Classes\Drive\shell\GlanceCli"];
 
+    internal static void TransferRegistration(string exe)
+    {
+        using var run = Registry.CurrentUser.OpenSubKey(RunKey, true);
+        if (run?.GetValue("Glance") is string command &&
+            command.Equals($"\"{Environment.ProcessPath}\" --tray", StringComparison.OrdinalIgnoreCase))
+        {
+            using var approval = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true);
+            if (run.GetValue("GlanceRust") is null && approval?.GetValue("Glance") is byte[] state)
+                approval.SetValue("GlanceRust", state);
+            run.SetValue("GlanceRust", $"\"{exe}\" --tray");
+            run.DeleteValue("Glance", false);
+        }
+        foreach (var key in MenuKeys)
+        {
+            using var old = Registry.CurrentUser.OpenSubKey(key + @"\command");
+            if (old?.GetValue("") is not string cli ||
+                !cli.StartsWith($"\"{Environment.ProcessPath}\" --cli ", StringComparison.OrdinalIgnoreCase)) continue;
+            using var menu = Registry.CurrentUser.CreateSubKey(key.Replace("GlanceCli", "GlanceRustCli"));
+            menu.SetValue("", "Open CLI");
+            menu.SetValue("Icon", $"\"{exe}\",0");
+            using var target = menu.CreateSubKey("command");
+            target.SetValue("", $"\"{exe}\" --cli \"%V\\.\"");
+            Registry.CurrentUser.DeleteSubKeyTree(key, false);
+        }
+    }
+
     public static bool ExplorerMenu
     {
         get => Registry.CurrentUser.OpenSubKey(MenuKeys[0]) is not null;

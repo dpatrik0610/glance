@@ -66,6 +66,7 @@ public partial class App : Application
         catch (UnauthorizedAccessException) { first = false; } // the running one is elevated
         if (!first) { Send(e.Args); Shutdown(); return; } // second launch hands its args to the running one
         if (e.Args.Contains("--exit")) { Shutdown(); return; } // nothing running to close
+        if (RustUpgrade.Launch(e.Args)) { Shutdown(); return; }
 
         Db.Init(Settings.MongoUrl);
         NoteStore.Load(); // at startup, not when the Notes page opens: reminders need it

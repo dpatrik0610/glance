@@ -363,6 +363,13 @@ static class SelfTest
 
             Check(App.CliArg(["--cli", "C:\""]) == @"C:\" && App.CliArg(["--cli", @"F:\Coding"]) == @"F:\Coding", "explorer drive-root quirk");
             Check(App.CliArg(["--tray"]) is null, "no --cli");
+            Check(RustUpgrade.Command("glance-rust.exe", ["--tray", "--wait"]).ArgumentList.SequenceEqual(["--tray"]),
+                "Rust handoff only forwards supported flags");
+            Check(RustUpgrade.Command("glance-rust.exe", ["--cli", "C:\""]).ArgumentList.SequenceEqual(["--cli", @"C:\"]),
+                "Rust handoff preserves Explorer drive roots");
+            using (var setup = RustUpgrade.Installer())
+                Check(App.DeployScript is not null || setup is { Length: > 0 } && setup.ReadByte() == 'M' && setup.ReadByte() == 'Z',
+                    "release contains Rust setup");
 
             var st = Git.ParseStatus("# branch.oid abc\n# branch.head main\n# branch.upstream origin/main\n# branch.ab +2 -1\n1 .M N... a\n? new.txt\n");
             Check(st == ("main", 2, 1, true, 2), "git porcelain v2");
