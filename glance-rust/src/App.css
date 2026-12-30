@@ -657,7 +657,7 @@ textarea {
   .page-content, .page-header { padding-inline: 10px; }
 }
 
-:is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor) input[type=checkbox] {
+:is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor, .convert-lock) input[type=checkbox] {
   appearance: none;
   flex: none;
   width: 16px;
@@ -667,13 +667,13 @@ textarea {
   border-radius: 50%;
   cursor: inherit;
 }
-:is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor) input[type=checkbox]:checked {
+:is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor, .convert-lock) input[type=checkbox]:checked {
   border-color: var(--accent);
   background: radial-gradient(circle, var(--on-accent) 3px, var(--accent) 3.5px);
 }
-:is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor) input[type=checkbox]:disabled { opacity: .55; cursor: default; }
+:is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor, .convert-lock) input[type=checkbox]:disabled { opacity: .55; cursor: default; }
 @media (forced-colors: active) {
-  :is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor) input[type=checkbox] { appearance: auto; }
+  :is(.clean-row, .note-item, .note-preview, .money, .tasks, .today-agenda, .cal-agenda, .cal-editor, .convert-lock) input[type=checkbox] { appearance: auto; }
 }
 
 .money :is(input:not([type=checkbox]), select), .settings-groups .general-row select {

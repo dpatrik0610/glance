@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useState } from "react";
 import { Icon } from "../Icon";
 import { Page } from "../layout/Page";
@@ -32,7 +33,7 @@ export default function CloudflarePage({ focus }: { focus: { group: CloudGroup; 
   return <Page title="Cloudflare">
     <div className="dev-page">
       {(issue || error) && <p role="alert">{issue || error}</p>}
-      {!data && !error ? <p>Checking connection…</p> : !id ?
+      {!data && !error ? <p><Loader label="Checking connection…" /></p> : !id ?
         <form className="dev-connect" onSubmit={event => {
           event.preventDefault();
           const token = String(new FormData(event.currentTarget).get("token"));

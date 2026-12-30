@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../Icon";
 import { clock, dateKey, midnight, shift } from "../calendar/model";
@@ -164,7 +165,7 @@ export default function TodayPage({ store, reveal, money, select, openCalendar, 
           {tasks?.failed && <button role="alert" onClick={tasks.retrySave}>Unsaved changes. Retry saving</button>}
           {money.error && usesMoney &&
             <button role="alert" onClick={money.retry}>Couldn’t load Money. Retry</button>}
-          {loading && <small role="status">Updating agenda…</small>}
+          {loading && <Loader label="Updating agenda…" />}
           {upcoming.map(renderRow)}
           {!rows.length && !incomplete && !loading &&
             <p className="today-empty">Nothing scheduled {day === days[0] ? "for the rest of today" : "for this day"}.</p>}

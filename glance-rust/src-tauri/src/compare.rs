@@ -39,6 +39,12 @@ struct Selection {
     cancelled: Arc<AtomicBool>,
 }
 
+impl Folders {
+    pub(crate) fn take_drop(&self) -> Result<Vec<String>> {
+        Ok(std::mem::take(&mut self.0.lock().map_err(|_| STALE)?.dropped))
+    }
+}
+
 pub(crate) fn listen_for_drops(window: &tauri::WebviewWindow) -> tauri::Result<()> {
     let app = window.app_handle().clone();
     window.with_webview(move |webview| {
@@ -243,9 +249,7 @@ async fn pick_roots(
     multiple: bool,
 ) -> Result<(Vec<String>, Vec<PathBuf>)> {
     let pending = if dropped {
-        Some(std::mem::take(
-            &mut folders.0.lock().map_err(|_| STALE)?.dropped,
-        ))
+        Some(folders.take_drop()?)
     } else {
         None
     };

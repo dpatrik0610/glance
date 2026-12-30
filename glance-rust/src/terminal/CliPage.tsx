@@ -3,25 +3,16 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useContextMenu } from "../components/ContextMenu";
 import { dragTab } from "./dragTab";
 import { Icon } from "../Icon";
-import { Page, PageTabs, type PageTab } from "../layout/Page";
+import { Page, PageTabs } from "../layout/Page";
 import type { Theme } from "../themes/theme";
 import { TerminalPane, type ScrollEdge, type ShellProfile, type TerminalScroll } from "./TerminalPane";
 import { FolderPanel } from "./FolderPanel";
 import { TerminalMenu } from "./TerminalMenu";
 import { TabSettings, type TabAppearance } from "./TabSettings";
 import type { TerminalRequest, useExplorer } from "./useExplorer";
+import { layoutKey, parseLayout, serializeLayout, session, shellLimit, type SessionTab } from "./layout";
+import { SplitDivider } from "./SplitDivider";
 import "./cli.css";
-
-const profiles = {
-  powerShell: "PowerShell",
-  commandPrompt: "Command Prompt",
-} satisfies Record<ShellProfile, string>;
-
-interface SessionTab extends PageTab<string>, TabAppearance {
-  profile: ShellProfile;
-  directory: string;
-  command?: string;
-}
 
 export default function CliPage({ visible, theme, explorer }: {
   visible: boolean;
@@ -29,29 +20,46 @@ export default function CliPage({ visible, theme, explorer }: {
   explorer: ReturnType<typeof useExplorer>;
 }) {
   const [profile, setProfile] = useState<ShellProfile>("powerShell");
-  const [tabs, setTabs] = useState<SessionTab[]>([]);
-  const [selected, setSelected] = useState("");
+  const { setCliOpen, preferences: { restoreCli } } = usePages();
+  const [initial] = useState(() => {
+    try { return parseLayout(restoreCli ? localStorage.getItem(layoutKey) : null); }
+    catch { return parseLayout(null); }
+  });
+  const [tabs, setTabs] = useState(initial.tabs);
+  const [selected, setSelected] = useState(initial.selected);
+  const current = tabs.find(tab => tab.id === selected);
+  const [saveError, setSaveError] = useState(false);
+  const [resizing, setResizing] = useState(false);
+  useEffect(() => { setCliOpen(tabs.length > 0); }, [tabs.length, setCliOpen]);
+  useEffect(() => {
+    if (!restoreCli || resizing) return;
+    try {
+      localStorage.setItem(layoutKey, serializeLayout(tabs, selected));
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
+    }
+  }, [restoreCli, tabs, selected, resizing]);
   const [foldersOpen, setFoldersOpen] = useState(false);
   const folderToggle = useRef<HTMLButtonElement>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [editing, setEditing] = useState("");
-  const sequence = useRef(0);
+  const sequence = useRef(initial.tabs.length);
   const newTab = useRef<HTMLButtonElement>(null);
   const activeTerminal = useRef<TerminalScroll>(null);
   const menu = useContextMenu<string>();
   const menuTab = tabs.find(tab => tab.id === menu.target);
   const editedTab = tabs.find(tab => tab.id === editing);
-  const { setCliOpen } = usePages();
   const [overflow, setOverflow] = useState(false);
-  const remaining = 8 - tabs.length;
+  const remaining = shellLimit - tabs.reduce((count, tab) => count + tab.panes.length, 0);
   const full = remaining === 0;
   const handled = useRef<TerminalRequest[]>([]);
 
   const openFolders = useEffectEvent((folders: TerminalRequest[]) => {
     if (!folders.length || handled.current === folders) return;
     handled.current = folders;
-    for (const { directory, name, command } of folders.slice(0, remaining)) {
-      openTab(directory, command ? "powerShell" : profile, { name }, command);
+    for (const { directory, name, command, scriptId } of folders.slice(0, remaining)) {
+      openTab(directory, command || scriptId ? "powerShell" : profile, { name }, command, scriptId);
     }
     setOverflow(folders.length > remaining);
     explorer.consumed(folders.length);
@@ -64,20 +72,30 @@ export default function CliPage({ visible, theme, explorer }: {
     }
   }, [selected, visible]);
 
-  function openTab(directory = "", shell = profile, appearance: TabAppearance = {}, command?: string) {
+  function openTab(directory = "", shell = profile, appearance: TabAppearance = {}, command?: string, scriptId?: string) {
     if (full) return;
-    setCliOpen(true);
-    const number = ++sequence.current;
-    const id = "cli-session-" + number;
-    setTabs(current => [...current, {
-      id, profile: shell, directory, command, label: `${profiles[shell]} ${number}`, icon: "terminal", ...appearance,
-    }]);
-    setSelected(id);
+    const tab = session(++sequence.current, shell, directory, command, scriptId);
+    setTabs(current => [...current, { ...tab, ...appearance }]);
+    setSelected(tab.id);
     setFindOpen(false);
   }
 
-  function updateTab(id: string, appearance: TabAppearance) {
-    setTabs(current => current.map(tab => tab.id === id ? { ...tab, ...appearance } : tab));
+  function split(tab: SessionTab, stacked: boolean) {
+    if (full || tab.panes.length > 1) return;
+    updateTab(tab.id, { panes: [...tab.panes, { id: crypto.randomUUID() }], active: 1, stacked, ratio: 50 });
+    setSelected(tab.id);
+    setFindOpen(false);
+  }
+
+  function closePane(tab: SessionTab, index: number) {
+    if (tab.panes.length === 1) return closeTab(tab.id);
+    updateTab(tab.id, { panes: tab.panes.filter((_, i) => i !== index), active: 0 });
+    setOverflow(false);
+    setFindOpen(false);
+  }
+
+  function updateTab(id: string, changes: Partial<SessionTab>) {
+    setTabs(current => current.map(tab => tab.id === id ? { ...tab, ...changes } : tab));
   }
 
   function moveTab(id: string, index: number) {
@@ -98,7 +116,6 @@ export default function CliPage({ visible, theme, explorer }: {
       : tabs.find(tab => tab.id === selected);
     setTabs(current => current.filter(tab => tab.id !== id));
     setSelected(next?.id ?? "");
-    if (!next) setCliOpen(false);
     if (next) document.getElementById(next.id + "-tab")?.focus();
     else {
       setFindOpen(false);
@@ -117,7 +134,8 @@ export default function CliPage({ visible, theme, explorer }: {
         if (event.repeat) return;
         switch (event.key.toLowerCase()) {
           case "t": openTab(); break;
-          case "w": if (selected) closeTab(selected); break;
+          case "w": if (current) closePane(current, current.active); break;
+          case "d": if (current) split(current, false); break;
           case "home":
           case "end":
             if (!selected || (event.target instanceof HTMLElement && event.target.closest("input, .cli-menu"))) return;
@@ -143,9 +161,16 @@ export default function CliPage({ visible, theme, explorer }: {
             onDragTab={(event, id) => dragTab(event, index => moveTab(id, index))} />}
           <div className="cli-actions">
             <button type="button" ref={newTab} onClick={() => openTab()}
-              disabled={full} title={full ? "Terminal tab limit reached" : "New tab (Ctrl+Shift+T)"}>
+              disabled={full} title={full ? "Shell limit reached" : "New tab (Ctrl+Shift+T)"}>
               <Icon name="plus" /> New tab
             </button>
+            {current && (
+              <button type="button" disabled={full && current.panes.length === 1}
+                title={current.panes.length === 1 ? "Split right (Ctrl+Shift+D)" : "Rotate split"}
+                onClick={() => current.panes.length === 1 ? split(current, false) : updateTab(current.id, { stacked: !current.stacked })}>
+                <Icon name="split" />
+              </button>
+            )}
             {tabs.length > 0 && (
               <button type="button" aria-label="Find in terminal" aria-expanded={findOpen}
                 title="Find in terminal (Ctrl+Shift+F)" onClick={() => setFindOpen(open => !open)}>
@@ -160,13 +185,31 @@ export default function CliPage({ visible, theme, explorer }: {
               onEdit={selected ? () => setEditing(selected) : undefined} onScrollTo={selected ? scrollTo : undefined} />
           </div>
         </div>
-        {overflow && <p className="danger" role="alert">All 8 tabs are in use. Close a tab and try Open CLI again.</p>}
+        {overflow && <p className="danger" role="alert">All {shellLimit} shells are in use. Close a pane and try Open CLI again.</p>}
+        {restoreCli && saveError && <p className="danger" role="alert">Couldn’t save the terminal layout.</p>}
         <div className="cli-body">
           {tabs.length === 0 && <p className="cli-empty">Open a tab to start a shell.</p>}
           {tabs.map(tab => (
-            <TerminalPane key={tab.id} tab={tab.id} active={selected === tab.id} profile={tab.profile}
-              directory={tab.directory} command={tab.command} theme={theme} findOpen={findOpen && selected === tab.id}
-              onCloseFind={() => setFindOpen(false)} ref={selected === tab.id ? activeTerminal : undefined} />
+            <div key={tab.id} className="cli-session" role="tabpanel" hidden={selected !== tab.id}
+              id={tab.id + "-panel"} aria-labelledby={tab.id + "-tab"} data-stacked={tab.stacked}
+              style={{ flexDirection: tab.stacked ? "column" : "row" }}>
+              {tab.panes.map((pane, index) => {
+                const focused = selected === tab.id && tab.active === index;
+                const activate = () => {
+                  if (!focused) updateTab(tab.id, { active: index });
+                };
+                return <div key={pane.id} className="cli-slot" data-focused={focused} onFocus={activate}
+                  onPointerDown={activate} style={{ flexGrow: index ? 100 - tab.ratio : tab.ratio }}>
+                  <TerminalPane tab={tab.id} focused={focused && visible} profile={tab.profile}
+                    directory={tab.directory} command={pane.command} scriptId={pane.scriptId} theme={theme} findOpen={findOpen && focused}
+                    onCloseFind={() => setFindOpen(false)} ref={focused ? activeTerminal : undefined} />
+                  {tab.panes.length > 1 && <button className="cli-close-pane" title="Close pane (Ctrl+Shift+W)"
+                    aria-label="Close pane" onClick={() => closePane(tab, index)}><Icon name="close" /></button>}
+                </div>;
+              })}
+              {tab.panes.length > 1 && <SplitDivider stacked={tab.stacked} ratio={tab.ratio}
+                onResizing={setResizing} onChange={ratio => { if (ratio !== tab.ratio) updateTab(tab.id, { ratio }); }} />}
+            </div>
           ))}
           <FolderPanel open={foldersOpen} full={full} onOpen={openTab}
             onClose={() => { setFoldersOpen(false); folderToggle.current?.focus(); }} />
@@ -174,10 +217,16 @@ export default function CliPage({ visible, theme, explorer }: {
       </section>
       {visible && menuTab && menu.render("Terminal tab", <>
         <button onClick={() => setEditing(menuTab.id)}><Icon name="palette" />Rename &amp; color</button>
-        <button disabled={full} title={full ? "Terminal tab limit reached" : "Start a shell in the same starting folder"}
+        <button disabled={full} title={full ? "Shell limit reached" : "Start a shell in the same starting folder"}
           onClick={() => openTab(menuTab.directory, menuTab.profile, { name: menuTab.name, color: menuTab.color })}>
           <Icon name="copy" />Duplicate tab
         </button>
+        {menuTab.panes.length === 1 ? <>
+          <button disabled={full} onClick={() => split(menuTab, false)}><Icon name="split" />Split right</button>
+          <button disabled={full} onClick={() => split(menuTab, true)}><Icon name="split" />Split below</button>
+        </> : <button onClick={() => updateTab(menuTab.id, { stacked: !menuTab.stacked })}>
+          <Icon name="split" />Rotate split
+        </button>}
         <hr />
         <button className="danger" onClick={() => closeTab(menuTab.id)}><Icon name="close" />Close tab</button>
       </>)}

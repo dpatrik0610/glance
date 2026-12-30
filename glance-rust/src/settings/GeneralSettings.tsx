@@ -98,7 +98,7 @@ function ClipboardSettings() {
 
 export function GeneralSettings({ themes }: { themes: Theme[] }) {
   const settings = useGeneral();
-  const { enabled } = usePages();
+  const { enabled, preferences, save: savePages } = usePages();
   const { save, pending, windowError, saveError } = settings;
 
   function toggle(id: "compactTabs" | "blur" | "slimMaximized" | "keepHistory" | "songAlerts" | "hideFullscreen" | "fahrenheit",
@@ -175,6 +175,11 @@ export function GeneralSettings({ themes }: { themes: Theme[] }) {
       {isTauri() && enabled("clipboard") && <ClipboardSettings />}
       {enabled("cli") && <section id="settings-terminal" className="page-settings" tabIndex={-1}>
         <h2>Terminal</h2>
+        <label className="general-row">
+          <span>Restore tabs and split panes<small className="details">Start fresh shells in their original folders when CLI opens. Glance won’t replay commands or save output.</small></span>
+          <input type="checkbox" role="switch" checked={!!preferences.restoreCli}
+            onChange={event => savePages({ ...preferences, restoreCli: event.target.checked })} />
+        </label>
         {slider("terminalTransparency", "Background transparency", percentRange)}
       </section>}
       {saveError && <p role="alert" className="danger">Changes apply only to this window. Settings could not be saved.</p>}

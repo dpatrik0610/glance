@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Page } from "../layout/Page";
@@ -54,7 +55,7 @@ export default function DockerPage({ openTerminal }: { openTerminal: OpenTermina
       const running = c.State === "running";
       return <div key={c.ID} className="dev-line dev-item">
         <div><h2>{c.Names}</h2><small>{c.Image}</small></div>
-        <div><span className={running ? "dev-ok" : ""}>{busy === c.ID ? "Updating…" : c.Status}</span>
+        <div><span className={running ? "dev-ok" : ""}>{busy === c.ID ? <Loader label="Updating…" /> : c.Status}</span>
           {c.Ports && <small>{c.Ports}</small>}</div>
         <div className="dev-line dev-push">
           {cli && <>

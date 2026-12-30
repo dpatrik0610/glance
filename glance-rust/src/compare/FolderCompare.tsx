@@ -1,9 +1,10 @@
+import { Loader } from "../components/Loader";
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Icon } from "../Icon";
 import { bytes } from "../system/format";
 import { DropCard } from "./DropCard";
-import { sendFolders } from "./sendFolders";
+import { sendFiles } from "../components/sendFiles";
 
 type Entry = { path: string; size: number; modified: number | null };
 type Pair = { files: [Entry | null, Entry | null]; kind: "Only left" | "Only right" | "Different" | "Unreadable" };
@@ -56,7 +57,7 @@ export function FolderCompare({ onDiff }: { onDiff?: (files: [File, File]) => vo
   }
 
   async function pick(side: number, files?: File[]) {
-    if (files) await sendFolders(files);
+    if (files) await sendFiles(files, true);
     const picked = await invoke<string[]>("compare_pick", { side, dropped: !!files });
     if (!picked.length) return;
     const next = [...paths];
@@ -82,7 +83,7 @@ export function FolderCompare({ onDiff }: { onDiff?: (files: [File, File]) => vo
       </div>
       <section className="compare-output" aria-label="Folder comparison results">
       <div className="compare-status">
-        <span role="status">{busy === "scan" ? "Comparing…" : message || (!error && "Folder differences will appear here.")}</span>
+        <span role="status">{busy === "scan" ? <Loader label="Comparing…" /> : message || (!error && "Folder differences will appear here.")}</span>
         {busy === "scan" ? <button onClick={() => invoke("compare_clear", { reset: false }).catch(e => setError(String(e)))}>Cancel</button>
           : <>
             {paths.every(Boolean) && <button disabled={!!busy} onClick={() => run(scan)}><Icon name="refresh" />Compare again</button>}

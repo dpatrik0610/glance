@@ -34,7 +34,7 @@ export function LyricsView({ player, time, seek }: { player: Player; time: numbe
     if (follow && box && line) box.scrollTop = line.offsetTop + (line.offsetHeight - box.clientHeight) / 2;
   }, [active, follow, result]);
 
-  if (!title || !artist) return <p>Waiting for the track title and artist…</p>;
+  if (!title || !artist) return <p><Loader label="Waiting for the track title and artist…" /></p>;
   if (result === undefined) return <Loader label="Finding lyrics…" />;
   if (result === "error") return <p>Couldn’t reach LRCLIB. <button className="action" onClick={() => retry(n => n + 1)}>Retry</button></p>;
   if (!result) return <p>No matching lyrics on LRCLIB.</p>;

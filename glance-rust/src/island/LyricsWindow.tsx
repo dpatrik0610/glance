@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { Icon } from "../Icon";
@@ -30,7 +31,7 @@ export function LyricsWindow({ theme }: { theme: string }) {
       <button aria-label="Close lyrics" title="Close (Esc)" onClick={close}><Icon name="close" /></button>
     </header>
     {player ? <IslandLyrics player={player} control={control} /> :
-      <p>{error || (loading ? "Connecting…" : "Play a song to see lyrics.")}
+      <p>{error || (loading ? <Loader label="Connecting…" /> : "Play a song to see lyrics.")}
         {error && <button className="action" onClick={retry}>Retry</button>}</p>}
   </main>;
 }

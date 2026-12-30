@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { Dialog } from "../components/Dialog";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
@@ -105,7 +106,7 @@ export default function Notes({ page, onOpen, renderPage }: {
   if (renderPage) return <>{alert}{renderPage(store, id => { open(id); onOpen(); })}</>;
   if (page !== "notes" && page !== "tasks") return alert || null;
   const title = page === "tasks" ? "Tasks" : "Notes";
-  if (status !== "ready") return <Page title={title}>{status === "loading" ? "Loading notes…" :
+  if (status !== "ready") return <Page title={title}>{status === "loading" ? <Loader label="Loading notes…" /> :
     <button onClick={reload}>Couldn’t load notes. Retry</button>}</Page>;
   const notices = <>
     {alert}

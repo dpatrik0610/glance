@@ -30,14 +30,17 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 tempfile = "3"
-time = { version = "0.3", features = ["parsing", "formatting"] }
+time = { version = "0.3", features = ["local-offset", "parsing", "formatting"] }
 tokio = { version = "1", features = ["rt", "sync", "time", "net", "io-util"] }
 wry = { version = "0.58", default-features = false }
 webview2-com = "0.39"
 winreg = { version = "0.56", features = ["transactions"] }
 windows = { version = "0.62", features = [
     "Media_Control",
+    "Media_MediaProperties",
     "Media_Playback",
+    "Media_Transcoding",
+    "Storage_FileProperties",
     "Storage_Streams",
     "Security_Cryptography",
     "Win32_Media_Audio",
@@ -54,6 +57,7 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ] }
+windows-future = "0.3.2"
 windows-core = "0.62"
 windows-sys = { version = "0.61", features = [
     "Wdk_Graphics_Direct3D",
@@ -82,7 +86,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_WindowsProgramming",
     "Win32_UI_WindowsAndMessaging",
 ] }
-image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
+image = { version = "0.25", default-features = false, features = ["png", "bmp", "jpeg", "gif", "ico", "tga", "tiff", "webp"] }
 base64 = "0.22"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

@@ -106,7 +106,7 @@ export default function StartupPage() {
             {enabled} on · {rows.length - enabled} off · {running} running
             {missing > 0 && ` · ${missing} missing`}
             {hidden > 0 && ` · ${hidden} Windows ${hidden === 1 ? "entry" : "entries"} hidden`}
-            {busy && " · Updating…"}
+            {busy && <Loader label="Updating…" />}
           </p>
         )}
         {!items && busy && <div className="startup-empty"><Loader label="Loading startup entries…" /></div>}

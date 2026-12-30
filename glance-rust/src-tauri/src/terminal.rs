@@ -1,4 +1,5 @@
 mod conpty;
+pub(crate) use conpty::executable;
 
 use std::{
     collections::HashMap,
@@ -12,7 +13,7 @@ use std::{
 use conpty::{Console, create_job, dimensions};
 use serde::Deserialize;
 use tauri::{
-    AppHandle, Manager, State, Webview,
+    Manager, State, Webview,
     async_runtime::{self, Receiver, channel},
     ipc::Response,
     webview::{PageLoadEvent, PageLoadPayload},
@@ -83,7 +84,12 @@ struct Session {
 }
 
 impl Session {
-    fn open(shell: Shell, size: COORD, cwd: Option<&Path>) -> io::Result<Self> {
+    fn open(
+        shell: Shell,
+        size: COORD,
+        cwd: Option<&Path>,
+        script: Option<crate::scripts::Run>,
+    ) -> io::Result<Self> {
         let job = Arc::new(create_job()?);
         let (console_input, input) = io::pipe()?;
         let (mut output, console_output) = io::pipe()?;
@@ -113,7 +119,7 @@ impl Session {
             })?;
 
         let console = Console::new(size, console_input, console_output)?;
-        let process = console.spawn(shell, &job, cwd)?;
+        let process = console.spawn(shell, &job, cwd, script.as_ref())?;
         let session = Self {
             job,
             console: Arc::new(Mutex::new(Some(console))),
@@ -130,6 +136,7 @@ impl Session {
                     WaitForSingleObject(process.as_raw_handle(), INFINITE);
                     TerminateJobObject(job.as_raw_handle(), 0);
                 }
+                drop(script);
                 let console = lock(&console).take();
                 drop(console);
             })?;
@@ -165,7 +172,8 @@ pub(crate) fn page_load(webview: &Webview, payload: &PageLoadPayload<'_>) {
 
 #[tauri::command]
 pub(crate) async fn terminal_open(
-    app: AppHandle,
+    window: tauri::WebviewWindow,
+    script_id: Option<String>,
     profile: Shell,
     cols: i16,
     rows: i16,
@@ -173,6 +181,15 @@ pub(crate) async fn terminal_open(
 ) -> Result<u32, String> {
     let size = dimensions(cols, rows).map_err(|error| error.to_string())?;
     async_runtime::spawn_blocking(move || {
+        let app = window.app_handle();
+        let script = script_id
+            .map(|id| crate::scripts::terminal_run(&window, &id))
+            .transpose()?;
+        let profile = if script.is_some() {
+            Shell::PowerShell
+        } else {
+            profile
+        };
         let cwd = match directory {
             Some(directory) => Some(existing_directory(directory)?),
             None => std::env::var_os("USERPROFILE")
@@ -186,8 +203,8 @@ pub(crate) async fn terminal_open(
                 "Close a terminal tab before opening another. The limit is {TAB_LIMIT}."
             ));
         }
-        let session =
-            Session::open(profile, size, cwd.as_deref()).map_err(|error| error.to_string())?;
+        let session = Session::open(profile, size, cwd.as_deref(), script)
+            .map_err(|error| error.to_string())?;
         registry.next_id += 1;
         let id = registry.next_id;
         registry.live.insert(id, session);
@@ -324,8 +341,13 @@ mod tests {
 
     #[test]
     fn command_prompt_round_trip_and_exit() {
-        let session =
-            Session::open(Shell::CommandPrompt, dimensions(80, 24).unwrap(), None).unwrap();
+        let session = Session::open(
+            Shell::CommandPrompt,
+            dimensions(80, 24).unwrap(),
+            None,
+            None,
+        )
+        .unwrap();
         lock(&session.console)
             .as_ref()
             .unwrap()
@@ -335,6 +357,28 @@ mod tests {
             .write_all(b"echo GLANCE_%OS%\rexit\r")
             .unwrap();
 
+        assert_output(session, "glance_windows_nt");
+    }
+
+    #[test]
+    fn powershell_runs_script_in_terminal() {
+        let run = crate::scripts::Run::prepare(
+            crate::scripts::Language::Ps1,
+            "Write-Output 'glance-script-ok'; [Environment]::Exit(0)",
+            None,
+        )
+        .unwrap();
+        let session = Session::open(
+            Shell::PowerShell,
+            dimensions(100, 30).unwrap(),
+            None,
+            Some(run),
+        )
+        .unwrap();
+        assert_output(session, "glance-script-ok");
+    }
+
+    fn assert_output(session: Session, expected: &str) {
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut output = session.output.try_lock().unwrap();
         let mut bytes = Vec::new();
@@ -351,6 +395,6 @@ mod tests {
         }
         assert!(closed, "The output pipe stayed open after the shell exited");
         let rendered = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
-        assert!(rendered.contains("glance_windows_nt"), "{rendered}");
+        assert!(rendered.contains(expected), "{rendered}");
     }
 }

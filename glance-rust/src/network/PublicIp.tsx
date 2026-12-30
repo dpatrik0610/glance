@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { copyText } from "../components/CopyFeedback";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { memo, useEffect, useRef, useState } from "react";
@@ -37,7 +38,7 @@ export const PublicIp = memo(function PublicIp({ network }: { network: string })
       </button> : <span>{result === null ? "offline" : "…"}</span>}
       <button title="Look up again" aria-label="Look up public IP again" disabled={loading || !network}
         onClick={() => { cache.current.until = 0; setRefresh(n => n + 1); }}><Icon name="refresh" /></button>
-      <p className="details" title={location}>{location}</p>
+      <p className="details" title={location}>{loading ? <Loader label="Looking up…" /> : location}</p>
     </footer>
   );
 });

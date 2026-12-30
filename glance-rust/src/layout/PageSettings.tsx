@@ -23,6 +23,7 @@ export function usePageSettings() {
   const [cacheError, setCacheError] = useState(false);
   const [captureError, setCaptureError] = useState("");
   const [clipboardError, setClipboardError] = useState(false);
+  const [scriptsError, setScriptsError] = useState("");
   const [cliOpen, setCliOpen] = useState(false);
   const [cleanBusy, setCleanBusy] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
@@ -41,6 +42,18 @@ export function usePageSettings() {
       } catch (error) {
         setCaptureError(String(error));
         if (applyCapture || next.off.includes("notes")) return;
+      }
+    }
+    if (isTauri() && !preferences.off.includes("scripts") && next.off.includes("scripts")) {
+      try {
+        if (await invoke<boolean>("scripts_active")) {
+          setScriptsError("Set scheduled scripts to Manual and wait for background runs to finish before turning off Scripts.");
+          return;
+        }
+        setScriptsError("");
+      } catch (reason) {
+        setScriptsError(String(reason));
+        return;
       }
     }
     if (isTauri() && !preferences.off.includes("clipboard") && next.off.includes("clipboard")) {
@@ -65,7 +78,7 @@ export function usePageSettings() {
   }
 
   return { ...pageAccess(preferences), preferences, save, error, captureError, cacheError, clipboardError,
-    cliOpen, setCliOpen, cleanBusy, setCleanBusy, scanBusy, setScanBusy };
+    scriptsError, cliOpen, setCliOpen, cleanBusy, setCleanBusy, scanBusy, setScanBusy };
 }
 
 export const PageSettingsContext = createContext<ReturnType<typeof usePageSettings> | null>(null);
@@ -81,7 +94,7 @@ function toggle<T>(values: T[], id: T) {
 }
 
 export function PageSettings() {
-  const { preferences, save, enabled, available, captureError, cacheError, clipboardError, cliOpen, cleanBusy, scanBusy, error } = usePages();
+  const { preferences, save, enabled, available, captureError, cacheError, clipboardError, scriptsError, cliOpen, cleanBusy, scanBusy, error } = usePages();
   const { off, hidden } = preferences;
   const locks: Partial<Record<FeatureId, string>> = {};
   if (cliOpen) locks.cli = "Close terminal tabs before turning off CLI.";
@@ -91,7 +104,11 @@ export function PageSettings() {
   return (
     <section id="settings-pages" className="page-settings" tabIndex={-1}>
       <h2>Pages</h2>
-      <label className="general-row">Startup page
+      <label className="general-row">Reopen last page on startup
+        <input type="checkbox" role="switch" checked={!!preferences.restorePage}
+          onChange={event => save({ ...preferences, restorePage: event.target.checked })} />
+      </label>
+      <label className="general-row">{preferences.restorePage ? "Fallback page" : "Startup page"}
         <select value={preferences.startup ?? ""} onChange={event => save({ ...preferences,
           startup: pages.find(page => page.id === event.target.value)?.id })}>
           <option value="">Automatic</option>
@@ -100,6 +117,7 @@ export function PageSettings() {
         </select>
       </label>
       {captureError && <p role="alert" className="danger">Quick capture · {captureError}</p>}
+      {scriptsError && <p role="alert" className="danger">{scriptsError}</p>}
       {clipboardError && <p role="alert" className="danger">Couldn’t stop clipboard recording. Try again.</p>}
       <p className="details">Turn off features you don’t use. Hidden pages still open with Ctrl+K. If your startup page is unavailable, Glance opens the first available page.</p>
       {cacheError && <p role="alert" className="danger">The scan cache could not be released. Restart Glance to clear it.</p>}

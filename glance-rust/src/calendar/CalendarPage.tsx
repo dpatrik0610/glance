@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { type CSSProperties, useMemo, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Page } from "../layout/Page";
@@ -93,7 +94,7 @@ export default function CalendarPage({ notes, reveal, initialDay }: { initialDay
         </div>
         <footer>
           {connected ? <>
-            <header><h2>Calendars</h2><small role="status">{status}</small>
+            <header><h2>Calendars</h2><small role="status">{status === "Syncing…" ? <Loader label={status} /> : status}</small>
               <button title="Sync now" disabled={status === "Syncing…"} onClick={() => refresh(n => n + 1)}><Icon name="refresh" /></button>
             </header>
             {calendars.map(c => <label key={c.id}>
@@ -104,7 +105,7 @@ export default function CalendarPage({ notes, reveal, initialDay }: { initialDay
           </> : <>
             <h2>Google Calendar</h2>
             <p className="details">Enable Calendar API in Google Cloud, choose your Desktop OAuth client JSON, then sign in through your browser.</p>
-            <button className="cal-connect" disabled={busy} onClick={() => void account("connect")}>{busy ? "Waiting for Google…" : "Connect Google Calendar"}</button>
+            <button className="cal-connect" disabled={busy} onClick={() => void account("connect")}>{busy ? <Loader label="Waiting for Google…" /> : "Connect Google Calendar"}</button>
           </>}
           {error && <p role="alert">{error}</p>}
         </footer>

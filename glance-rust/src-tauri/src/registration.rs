@@ -67,6 +67,10 @@ fn approved(key: &RegKey) -> io::Result<bool> {
     }
 }
 
+pub(crate) fn starts_with_windows() -> bool {
+    status().is_ok_and(|registration| registration.startup)
+}
+
 fn status() -> io::Result<Registration> {
     let exe = executable()?;
     let mut startup = registered(RUN, NAME, &command(&exe, Kind::Startup))?;

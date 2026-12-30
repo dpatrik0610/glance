@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useContextMenu } from "../components/ContextMenu";
 import { NoteMenuItems, type NoteActions } from "./NoteActions";
@@ -101,7 +102,7 @@ export function Editor({ note, change, sticky, actions }: Props) {
       onChange={e => change({ Title: e.target.value })} />
     <div className="note-body" style={{ fontFamily: note.Font, fontSize: note.FontSize }}>
       {!text ? <Checklist note={note} change={change} /> : preview ?
-        <Suspense fallback="Loading preview…"><Preview text={note.Text} /></Suspense> :
+        <Suspense fallback={<Loader label="Loading preview…" />}><Preview text={note.Text} /></Suspense> :
         <textarea aria-label="Note text" placeholder="Start writing… Markdown is supported." value={note.Text}
           onChange={e => change({ Text: e.target.value })} />}
     </div>

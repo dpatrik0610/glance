@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useState } from "react";
 import { Icon } from "../Icon";
 import { copyText } from "../components/CopyFeedback";
@@ -32,7 +33,7 @@ function Deployments({ account, project, domain }: { account: string; project: P
     {worker && <Traffic account={account} name={name} />}
     <h3>Deployment history</h3>
     {error && <p role="alert">{error}</p>}
-    {!data && !error && <p>Loading deployments…</p>}
+    {!data && !error && <p><Loader label="Loading deployments…" /></p>}
     {data && data.history.length > 1 && <div className="cloud-release">
       <small>Latest</small>
       {data.history.map((d,i) => <i key={i} className={tone(d.status)} title={when(d.date) + " · " + d.status} />)}
@@ -68,7 +69,7 @@ function Traffic({ account, name }: { account: string; name: string }) {
   const { data, error } = useResource(account, () => workerTraffic(account), 160);
   const stats = data?.get(name);
   if (error) return <p role="alert">{error}</p>;
-  if (!stats) return <p>{data ? "No requests in the past 24 hours." : "Loading traffic…"}</p>;
+  if (!stats) return <p>{data ? "No requests in the past 24 hours." : <Loader label="Loading traffic…" />}</p>;
   const peak = Math.max(1, ...stats.hourly);
   return <section className="cloud-traffic">
     <h3>Worker traffic <small>Last 24 hours</small></h3>
@@ -88,7 +89,7 @@ function Traffic({ account, name }: { account: string; name: string }) {
 
 function BucketSize({ account, name }: { account: string; name: string }) {
   const { data, error } = useResource(account, () => bucketSizes(account), 160);
-  return <p>{error || (data ? "Stored data · " + bytes(data.get(name)) : "Loading size…")}</p>;
+  return <p>{error || (data ? "Stored data · " + bytes(data.get(name)) : <Loader label="Loading size…" />)}</p>;
 }
 
 function DomainStatus({ zone }: { zone: Zone }) {
@@ -201,7 +202,7 @@ export function CloudBrowser({ account, group }: { account: string; group: Cloud
           </div>
           {!hidden && <>
             {errors.map(error => <p role="alert" key={error}>{error}</p>)}
-            {!matches && !errors.length && <p>Loading…</p>}
+            {!matches && !errors.length && <p><Loader label="Loading…" /></p>}
             {matches?.map(item => {
               const status = "status" in item ? (item.paused ? "paused" : item.status) : "latest" in item ? item.latest?.status : undefined;
               return <button key={keyOf(item)} className="cloud-row" aria-pressed={active === item}
@@ -216,6 +217,6 @@ export function CloudBrowser({ account, group }: { account: string; group: Cloud
         </section>)}
     </section>
     {active ? <Details account={account} item={active} domain={projects.data?.domain} stores={stores.data?.stores ?? []} />
-      : <p className="dev-detail">{loading ? "Loading resources…" : search ? "No matching resources." : "No resources to display."}</p>}
+      : <p className="dev-detail">{loading ? <Loader label="Loading resources…" /> : search ? "No matching resources." : "No resources to display."}</p>}
   </div>;
 }

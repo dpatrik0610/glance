@@ -31,6 +31,31 @@ use windows_sys::Win32::{
     },
 };
 
+pub(crate) fn executable(shell: Shell) -> io::Result<(PathBuf, &'static str)> {
+    let mut system = [0; 260];
+    // SAFETY: The buffer has the advertised writable length.
+    let length = unsafe { GetSystemDirectoryW(system.as_mut_ptr(), system.len() as u32) } as usize;
+    if length == 0 || length >= system.len() {
+        return Err(io::Error::last_os_error());
+    }
+    let system = PathBuf::from(OsString::from_wide(&system[..length]));
+    Ok(match shell {
+        Shell::PowerShell => {
+            let pwsh = env::var_os("PATH").and_then(|path| {
+                env::split_paths(&path)
+                    .filter(|directory| directory.is_absolute())
+                    .map(|directory| directory.join("pwsh.exe"))
+                    .find(|exe| exe.is_file())
+            });
+            (
+                pwsh.unwrap_or_else(|| system.join(r"WindowsPowerShell\v1.0\powershell.exe")),
+                " -NoLogo",
+            )
+        }
+        Shell::CommandPrompt => (system.join("cmd.exe"), " /D"),
+    })
+}
+
 pub(super) fn dimensions(cols: i16, rows: i16) -> io::Result<COORD> {
     if !(2..=500).contains(&cols) || !(1..=300).contains(&rows) {
         return Err(io::Error::new(
@@ -73,35 +98,17 @@ impl Console {
         shell: Shell,
         job: &OwnedHandle,
         directory: Option<&Path>,
+        script: Option<&crate::scripts::Run>,
     ) -> io::Result<OwnedHandle> {
-        let mut system = [0; 260];
-        // SAFETY: The buffer has the advertised writable length.
-        let length =
-            unsafe { GetSystemDirectoryW(system.as_mut_ptr(), system.len() as u32) } as usize;
-        if length == 0 || length >= system.len() {
-            return Err(io::Error::last_os_error());
-        }
-        let system = PathBuf::from(OsString::from_wide(&system[..length]));
-        let (exe, flags) = match shell {
-            Shell::PowerShell => {
-                let pwsh = env::var_os("PATH").and_then(|path| {
-                    env::split_paths(&path)
-                        .filter(|directory| directory.is_absolute())
-                        .map(|directory| directory.join("pwsh.exe"))
-                        .find(|exe| exe.is_file())
-                });
-                (
-                    pwsh.unwrap_or_else(|| system.join(r"WindowsPowerShell\v1.0\powershell.exe")),
-                    " -NoLogo",
-                )
-            }
-            Shell::CommandPrompt => (system.join("cmd.exe"), " /D"),
-        };
+        let (exe, flags) = executable(shell)?;
         let application = wide(exe.as_os_str());
         let mut command_line = OsString::from("\"");
         command_line.push(&exe);
         command_line.push("\"");
         command_line.push(flags);
+        if let Some(run) = script {
+            command_line.push(run.terminal_args()?);
+        }
         let mut command = wide(&command_line);
         let cwd = directory.map(|path| wide(path.as_os_str()));
         let attributes = Attributes::new()?;

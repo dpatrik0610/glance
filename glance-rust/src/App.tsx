@@ -7,7 +7,8 @@ import { QuickNavigation } from "./layout/QuickNavigation";
 import { ShellNavigation } from "./layout/ShellNavigation";
 import { Sidebar } from "./layout/Sidebar";
 import { useMoney } from "./money/useMoney";
-import type { MonitorPage, PageId, MoneyTab } from "./layout/pages";
+import { layoutKey } from "./terminal/layout";
+import { pageAccess, type MonitorPage, type PageId, type MoneyTab } from "./layout/pages";
 import { useExplorer } from "./terminal/useExplorer";
 import { System } from "./system/System";
 import { SettingsPage } from "./settings/SettingsPage";
@@ -16,6 +17,7 @@ import { TimerProvider } from "./timer/TimerProvider";
 import "./App.css";
 
 const TodayPage = lazy(() => import("./today/TodayPage"));
+const ConverterPage = lazy(() => import("./converter/ConverterPage"));
 const ColorPage = lazy(() => import("./color/ColorPage"));
 const ClipboardPage = lazy(() => import("./clipboard/ClipboardPage"));
 const WeatherPage = lazy(() => import("./weather/WeatherPage"));
@@ -34,6 +36,7 @@ const Notes = lazy(() => import("./notes/Notes"));
 const GitPage = lazy(() => import("./developer/GitPage"));
 const DockerPage = lazy(() => import("./developer/DockerPage"));
 const CloudflarePage = lazy(() => import("./developer/CloudflarePage"));
+const ScriptsPage = lazy(() => import("./scripts/ScriptsPage"));
 const CliPage = lazy(() => import("./terminal/CliPage"));
 const AnalysisPage = lazy(() => import("./analysis/AnalysisPage"));
 const StartupPage = lazy(() => import("./startup/StartupPage"));
@@ -50,9 +53,31 @@ function readSidebarPreference() {
 export default function App() {
   const themes = useThemes();
   const settings = usePageSettings();
-  const [page, setPage] = useState<PageId>(settings.home);
+  const { restorePage, restoreCli } = settings.preferences;
+  const [page, setPage] = useState<PageId>(() => {
+    if (!restorePage) return settings.home;
+    try {
+      return pageAccess(settings.preferences, localStorage.getItem("glance.lastPage")).home;
+    } catch {
+      return settings.home;
+    }
+  });
+  useEffect(() => {
+    try {
+      if (restorePage) localStorage.setItem("glance.lastPage", page);
+      else localStorage.removeItem("glance.lastPage");
+    } catch {
+      // Storage can be unavailable in the webview.
+    }
+  }, [page, restorePage]);
+  useEffect(() => {
+    if (!restoreCli) {
+      try { localStorage.removeItem(layoutKey); } catch { /* Storage unavailable */ }
+    }
+  }, [restoreCli]);
   const [monitorPage, setMonitorPage] = useState<MonitorPage>(page === "disk" || page === "network" ? page : "system");
   const [settingsVisited, setSettingsVisited] = useState(page === "settings");
+  const [scriptsVisited, setScriptsVisited] = useState(page === "scripts");
   const [jsonVisited, setJsonVisited] = useState(page === "json");
   const [cliVisited, setCliVisited] = useState(page === "cli");
   const [analysisVisited, setAnalysisVisited] = useState(page === "analysis");
@@ -94,6 +119,7 @@ export default function App() {
     else if (next === "cli") setCliVisited(true);
     else if (next === "analysis") setAnalysisVisited(true);
     else if (next === "startup") setStartupVisited(true);
+    else if (next === "scripts") setScriptsVisited(true);
     else if (next === "json") setJsonVisited(true);
     else if (next === "system" || next === "network" || next === "disk") setMonitorPage(next);
   }
@@ -157,6 +183,9 @@ export default function App() {
             {page === "timer" && (
               <Suspense fallback={<PageLoader title="Timer" />}><TimerPage /></Suspense>
             )}
+            {page === "converter" && (
+              <Suspense fallback={<PageLoader title="Converter" />}><ConverterPage /></Suspense>
+            )}
             {page === "color" && (
               <Suspense fallback={<PageLoader title="Color" />}><ColorPage /></Suspense>
             )}
@@ -215,6 +244,13 @@ export default function App() {
             {page === "cloudflare" && <Suspense fallback={<PageLoader title="Cloudflare" />}>
               <CloudflarePage focus={cloudFocus} />
             </Suspense>}
+            {scriptsVisited && settings.enabled("scripts") && (
+              <Activity mode={page === "scripts" ? "visible" : "hidden"}>
+                <Suspense fallback={<PageLoader title="Scripts" />}>
+                  <ScriptsPage openTerminal={settings.enabled("cli") ? explorer.open : undefined} />
+                </Suspense>
+              </Activity>
+            )}
             {cliVisited && settings.enabled("cli") && (
               <Suspense fallback={<PageLoader title="CLI" hidden={page !== "cli"} />}>
                 <CliPage explorer={explorer} visible={page === "cli"} theme={themes.active.colors} />

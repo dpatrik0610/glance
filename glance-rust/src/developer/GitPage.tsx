@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Icon } from "../Icon";
@@ -36,7 +37,7 @@ function Repository({ repo, openTerminal }: { repo: Repo; openTerminal: OpenTerm
       {data?.web && <Open target={data.web} label="Origin" />}
     </div>
     {error && <p role="alert">{error}</p>}
-    {!data && !error && <p>Reading history…</p>}
+    {!data && !error && <p><Loader label="Reading history…" /></p>}
     {data && <>
       <div className="dev-line git-branch">
         <Icon name="git" /><strong>{repo.branch}</strong><Sync repo={repo} />

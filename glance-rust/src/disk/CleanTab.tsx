@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { Dialog } from "../components/Dialog";
 import { usePages } from "../layout/PageSettings";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -85,7 +86,7 @@ function CleanSummary({ selected, result, run, busy, onMeasure, onClean }: {
             <strong>{bytes(group.bytes)}</strong>
           </li>)}
         </ul>}
-        {busy && <p className="details" role="status">{busy === "measure" ? "Measuring…" : "Cleaning…"}</p>}
+        {busy && <p className="details" role="status"><Loader label={busy === "measure" ? "Measuring…" : "Cleaning…"} /></p>}
         {result && result.skipped > 0 && <p className="details" role="status">
           {result.skipped.toLocaleString()} {result.skipped === 1 ? "entry was" : "entries were"} left in place.
         </p>}

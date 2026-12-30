@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useEffect, useState } from "react";
 import { useContextMenu } from "../components/ContextMenu";
 import { Dialog } from "../components/Dialog";
@@ -96,7 +97,7 @@ export function Bills({ data, save }: LedgerProps) {
       </button>
     </div>
     {foreign && <p className="details">{rates.date && "ECB rates · " + rates.date + " "}
-      {rates.loading ? "Updating rates…" : rates.error && <>{rates.error}<button onClick={rates.retry}>Retry</button></>}
+      {rates.loading ? <Loader label="Updating rates…" /> : rates.error && <>{rates.error}<button onClick={rates.retry}>Retry</button></>}
     </p>}
     {error && <p role="alert" className="danger">{error}</p>}
     {!bills.length && <p className="ledger-empty details">Add a bill to track due dates and record payments in Budget.</p>}

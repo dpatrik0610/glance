@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useEffect, useRef, useState } from "react";
 import { copyText } from "../components/CopyFeedback";
 import { Icon } from "../Icon";
@@ -64,7 +65,7 @@ export default function ComparePage() {
         </div>
         <section className="compare-output" aria-label="File comparison results">
         <div className="compare-status">
-          <span role="status">{result?.summary ?? (left && right ? "Comparing…" : "File differences will appear here.")}</span>
+          <span role="status">{result?.summary ?? (left && right ? <Loader label="Comparing…" /> : "File differences will appear here.")}</span>
           {patch && <button onClick={() => copyText(patch)}><Icon name="copy" />Copy diff</button>}
           {(left || right) && <button onClick={() => setFiles([])}>Clear</button>}
         </div>

@@ -2,9 +2,9 @@ type WebView = EventTarget & {
   postMessageWithAdditionalObjects(message: string, files: File[]): void;
 };
 
-export function sendFolders(files: File[]) {
+export function sendFiles(files: File[], folders = false) {
   const view = (window as Window & { chrome?: { webview?: WebView } }).chrome?.webview;
-  const fallback = "Folder drop unavailable. Click the card to choose a folder.";
+  const fallback = folders ? "Folder drop unavailable. Click the card to choose a folder." : "Open local files in the Glance desktop app.";
   if (!view?.postMessageWithAdditionalObjects) throw new Error(fallback);
   return new Promise<void>((resolve, reject) => {
     const timer = window.setTimeout(() => {

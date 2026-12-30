@@ -1,4 +1,6 @@
 const paths = {
+  images: "M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0",
+  film: "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M10 9v6l4-3z",
   today: "M2 17h20M6 17a6 6 0 0 1 12 0M12 3v4M3 8l3 3m15-3-3 3M7 21h10",
   board: "M3 4h8v6H3zM14 14h7v6h-7zM7 10v7h7M17 4v5m-2.5-2.5h5",
   calendar: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 3v4m8-4v4M3 10h18M8 15h2m4 0h2",
@@ -27,6 +29,7 @@ const paths = {
   refresh: "M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5",
   startup: "M12 3v8m-5.8-5.5a8.5 8.5 0 1 0 11.6 0",
   settings: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  split: "M3 4h18v16H3zM12 4v16",
   sidebar: "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M9 3v18",
   check: "m4 12 5 5L20 6",
   cpu: "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",

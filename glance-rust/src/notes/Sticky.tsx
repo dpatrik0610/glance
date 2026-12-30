@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useEffect, useEffectEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Editor } from "./Editor";
@@ -35,7 +36,7 @@ export default function Sticky() {
     };
   }, []);
 
-  if (!note) return status === "loading" ? null : <button className="sticky" onClick={reload}>Reload note</button>;
+  if (!note) return status === "loading" ? <Loader label="Loading note…" /> : <button className="sticky" onClick={reload}>Reload note</button>;
   const [tint, accent] = colors[note.Color];
   return <main className="sticky" style={{
     backgroundColor: `color-mix(in srgb, ${tint} ${note.Opacity * 100}%, transparent)`,

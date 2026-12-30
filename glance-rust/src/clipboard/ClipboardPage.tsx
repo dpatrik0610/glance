@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { RecordingControls, useRecording } from "./RecordingControls";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -50,7 +51,7 @@ function Preview({ clip, close }: { clip: Clip; close: () => void }) {
     return () => { active = false; reader.abort(); };
   }, [clip]);
   return <Dialog label="Clipboard" title={clip.thumbnail ? clip.text : "Text preview"} onClose={close}>
-    <div className="clip-preview">{failed ? "This item is no longer available." : !content ? "Loading…" :
+    <div className="clip-preview">{failed ? "This item is no longer available." : !content ? <Loader label="Loading…" /> :
       clip.thumbnail ? <img src={content} alt={clip.text} /> : content}</div>
   </Dialog>;
 }

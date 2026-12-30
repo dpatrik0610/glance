@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { isTauri } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { LyricsButton } from "./LyricsButton";
@@ -33,7 +34,7 @@ export function NetworkPanel({ history, stats, speed, start }: Readings & Return
     })}
     <div className="island-test">
       <button disabled={!!current || !isTauri()} onClick={start} title={speed.note}>
-        {current ? current.label + "…" : speed.stage === "failed" ? "Retry" : "Speed test"}
+        {current ? <Loader label={current.label + "…"} /> : speed.stage === "failed" ? "Retry" : "Speed test"}
       </button>
       {speed.stage === "idle" || speed.stage === "failed" ?
         <span role="status" title={speed.note}>{speed.note}</span> :
@@ -47,7 +48,7 @@ export function NetworkPanel({ history, stats, speed, start }: Readings & Return
 }
 
 export function StatsPanel({ metric, history, stats }: Readings & { metric: "cpu" | "memory" | "gpu" }) {
-  if (!stats) return <span>Waiting for readings…</span>;
+  if (!stats) return <span><Loader label="Waiting for readings…" /></span>;
   const values = history.map(sample => sample[metric]);
   return <>
     <div className="island-reading">
@@ -60,7 +61,7 @@ export function StatsPanel({ metric, history, stats }: Readings & { metric: "cpu
     </div>
     {values.some(n => n != null) ?
       <Spark values={values} color="var(--accent)" format={n => percent(n, 1)} /> :
-      <span>{values.length < 3 ? "Sampling…" : "Usage unavailable"}</span>}
+      <span>{values.length < 3 ? <Loader label="Sampling…" /> : "Usage unavailable"}</span>}
   </>;
 }
 

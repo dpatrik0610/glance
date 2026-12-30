@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Icon } from "../Icon";
@@ -33,7 +34,7 @@ export function Open({ target, label }: { target: string; label: string }) {
 
 export function Refresh({ busy, refresh }: { busy: boolean; refresh: () => void }) {
   return <button className="action" disabled={busy} onClick={refresh}>
-    <Icon name="refresh" />{busy ? "Loading…" : "Refresh"}
+    {busy ? <Loader label="Loading…" /> : <><Icon name="refresh" />Refresh</>}
   </button>;
 }
 

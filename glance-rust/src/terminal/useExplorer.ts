@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 export interface TerminalRequest {
   directory: string;
   command?: string;
+  scriptId?: string;
   name?: string;
 }
 

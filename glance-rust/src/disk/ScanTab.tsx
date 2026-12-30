@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { Dialog } from "../components/Dialog";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -385,8 +386,8 @@ export function ScanTab({ path, onPick, onBusyChange, capacity = 0, free = 0 }: 
           caption={progress ? progress.files ? `${progress.files.toLocaleString()} files` : fastScan ? "fast scan" : "scanning…"
             : capacity ? `free of ${bytes(capacity)}` : "disk scan"}
           busy={scanning} inward={scanning && !cancelling} />
-        <p className="details" role="status">{cancelling ? "Cancelling…"
-          : progress ? fastScan ? "Scanning with WinDirStat as administrator…" : progress.source === "WinDirStat" ? "Scanning with WinDirStat…" : "Scanning…"
+        <p className="details" role="status">{scanning ? <Loader label={cancelling ? "Cancelling…"
+          : fastScan ? "Scanning with WinDirStat as administrator…" : progress?.source === "WinDirStat" ? "Scanning with WinDirStat…" : "Scanning…"} />
             : "Pick a drive or a folder, then scan it."}</p>
       </div>}
       {folder && <Results folder={folder} busy={busy}

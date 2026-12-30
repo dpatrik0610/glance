@@ -123,7 +123,7 @@ export function Stocks({ symbols, onChange }: { symbols: string[]; onChange: (sy
       <form onSubmit={event => { event.preventDefault(); void update(); }}>
         <input aria-label="Stock symbol" placeholder="Symbol, e.g. AAPL, OTP.BD, ^GSPC" maxLength={32}
           value={input} disabled={busy} onChange={event => { setInput(event.target.value); setError(""); }} />
-        <button className="primary" disabled={busy || !input.trim()}>{busy ? "Working…" : "Add"}</button>
+        <button className="primary" disabled={busy || !input.trim()}>{busy ? <Loader label="Working…" /> : "Add"}</button>
       </form>
       {error && <p className="danger" role="alert">{error}</p>}
       <p className="details">Delayed quotes from Yahoo Finance · Budapest symbols end in .BD, indices start with ^</p>

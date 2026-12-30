@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { copyText } from "../components/CopyFeedback";
 import { isTauri } from "@tauri-apps/api/core";
 import { memo, useEffect, useMemo, useState } from "react";
@@ -67,7 +68,7 @@ function Diagnostics({ ping }: { ping?: Ping }) {
       <div title={title}>
         <dt>{label}</dt>
         <dd data-state={value === undefined ? "waiting" : value === null ? "missing" : "ok"}>
-          {value === undefined ? "Checking…" : value === null ? "No reply" : ms(value)}
+          {value === undefined ? <Loader label="Checking…" /> : value === null ? "No reply" : ms(value)}
         </dd>
       </div>
     );
@@ -133,7 +134,7 @@ const Adapters = memo(function Adapters({ items }: { items?: Adapter[] | null })
             ))}</dl>
           </article>
         ))}
-        {!items?.length && <p className="details">{items === null ? "Adapters unavailable" : items ? "No active adapters" : "…"}</p>}
+        {!items?.length && <p className="details">{items === null ? "Adapters unavailable" : items ? "No active adapters" : <Loader label="Reading adapters…" />}</p>}
       </div>
     </section>
   );

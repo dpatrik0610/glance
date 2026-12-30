@@ -3,6 +3,7 @@ mod calendar;
 mod protected;
 mod clipboard;
 mod compare;
+mod converter;
 mod desktop;
 mod developer;
 mod disk_clean;
@@ -14,6 +15,7 @@ mod notes;
 mod process_control;
 mod registration;
 mod reminders;
+mod scripts;
 mod secret;
 mod speed;
 mod startup;
@@ -58,6 +60,7 @@ pub fn run() -> tauri::Result<()> {
         .manage(media::Watch::default())
         .manage(terminal::Sessions::default())
         .manage(disk_scan::Scans::default())
+        .manage(converter::Converter::default())
         .manage(compare::Folders::default())
         .setup(|app| {
             app.state::<terminal::Sessions>()
@@ -71,6 +74,12 @@ pub fn run() -> tauri::Result<()> {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            scripts::scripts_database,
+            scripts::scripts_active,
+            scripts::scripts_list,
+            scripts::scripts_save,
+            scripts::scripts_delete,
+            scripts::scripts_run,
             overtone_settings,
             overtone_update,
             overtone_live,
@@ -103,6 +112,12 @@ pub fn run() -> tauri::Result<()> {
             clipboard::clipboard_list,
             clipboard::clipboard_read,
             clipboard::clipboard_remove,
+            converter::converter_open,
+            converter::converter_close,
+            converter::converter_preview,
+            converter::converter_probe,
+            converter::converter_save,
+            converter::converter_cancel,
             compare::compare_pick,
             compare::compare_folders,
             compare::compare_clear,

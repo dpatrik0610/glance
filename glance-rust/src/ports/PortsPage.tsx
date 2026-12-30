@@ -51,7 +51,7 @@ export default function PortsPage() {
   return (
     <Page title="Ports">
       <div className="process-heading">
-        <span className="details" role="status">{busy ? "Refreshing…" :
+        <span className="details" role="status">{busy ? <Loader label="Refreshing…" /> :
           (shown.length === rows.length ? rows.length : shown.length + " of " + rows.length) + " listening"}</span>
         <input type="search" placeholder="Filter by port or process" aria-label="Filter by port or process"
           value={filter} onChange={event => setFilter(event.target.value)} />

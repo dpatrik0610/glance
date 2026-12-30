@@ -32,12 +32,14 @@ export const toolPages = [
   { id: "tasks", label: "Tasks", icon: "check" },
   { id: "clipboard", label: "Clipboard", icon: "clipboard" },
   { id: "timer", label: "Timer", icon: "timer" },
+  { id: "converter", label: "Converter", icon: "exchange" },
   { id: "color", label: "Color", icon: "palette" },
   { id: "compare", label: "Compare", icon: "compare" },
   { id: "password", label: "Password", icon: "key" },
 ] as const;
 export const developerPages = [
   { id: "cli", label: "CLI", icon: "terminal" },
+  { id: "scripts", label: "Scripts", icon: "code" },
   { id: "git", label: "Git", icon: "git" },
   { id: "docker", label: "Docker", icon: "docker" },
   { id: "cloudflare", label: "Cloudflare", icon: "cloudflare" },
@@ -60,6 +62,10 @@ export const diskTabs = [
   { id: "disk-scan", label: "Scan", icon: "search" },
 ] as const;
 
+export const converterTabs = [
+  { id: "images", label: "Images", icon: "images" },
+  { id: "media", label: "Media", icon: "film" },
+] as const;
 export const compareTabs = [
   { id: "compare-files", label: "Files", icon: "copy" },
   { id: "compare-folders", label: "Folders", icon: "folder" },
@@ -71,11 +77,11 @@ export const passwordTabs = [
 ] as const;
 const [system, ...otherMonitors] = monitorPages;
 export const features = [system, ...systemTabs, ...otherMonitors, ...diskTabs, todayPage, ...lifePages, ...moneyTabs, ...musicPages, ...googlePages, ...toolPages.flatMap(page =>
-  [page, ...(page.id === "compare" ? compareTabs : page.id === "password" ? passwordTabs : [])]
+  [page, ...(page.id === "converter" ? converterTabs : page.id === "compare" ? compareTabs : page.id === "password" ? passwordTabs : [])]
 ), ...developerPages];
 export type FeatureId = typeof features[number]["id"];
 export const parent: Partial<Record<FeatureId, FeatureId>> = {
-  tasks: "notes",
+  tasks: "notes", images: "converter", media: "converter",
   "system-live": "system", "system-history": "system", analysis: "system", startup: "system",
   "money-budget": "money", "money-bills": "money", "money-exchange": "money", "money-stocks": "money",
   "disk-clean": "disk", "disk-scan": "disk",
@@ -85,6 +91,9 @@ export const parent: Partial<Record<FeatureId, FeatureId>> = {
 
 export interface Preferences {
   startup?: PageId;
+  restorePage?: boolean;
+  restoreCli?: boolean;
+  converterTab?: typeof converterTabs[number]["id"];
   capture?: string;
   off: FeatureId[];
   hidden: PageId[];
@@ -97,15 +106,21 @@ export function parsePreferences(raw: string | null): Preferences {
   } catch {
     data = null;
   }
+  const oldTab = converterTabs.find(tab => tab.id === data?.startup)?.id;
+  const hidden = Array.isArray(data?.hidden) ? data.hidden : [];
+  if (converterTabs.every(tab => hidden.includes(tab.id))) hidden.push("converter");
   return {
+    restorePage: data?.restorePage === true,
+    restoreCli: data?.restoreCli === true,
     capture: typeof data?.capture === "string" && data.capture.length <= 48 ? data.capture : undefined,
-    startup: pages.find(page => page.id === data?.startup)?.id,
+    converterTab: oldTab ?? converterTabs.find(tab => tab.id === data?.converterTab)?.id,
+    startup: oldTab ? "converter" : pages.find(page => page.id === data?.startup)?.id,
     off: features.map(f => f.id).filter(id => Array.isArray(data?.off) && data.off.includes(id)),
-    hidden: pages.map(p => p.id).filter(id => id !== "settings" && Array.isArray(data?.hidden) && data.hidden.includes(id)),
+    hidden: pages.map(p => p.id).filter(id => id !== "settings" && hidden.includes(id)),
   };
 }
 
-export function pageAccess({ off, hidden, startup }: Preferences) {
+export function pageAccess({ off, hidden, startup, restorePage }: Preferences, lastPage?: string | null) {
   function enabled(id: FeatureId) {
     const owner = parent[id];
     return !off.includes(id) && (!owner || !off.includes(owner));
@@ -115,10 +130,12 @@ export function pageAccess({ off, hidden, startup }: Preferences) {
     if (id === "system") return systemTabs.some(tab => enabled(tab.id));
     if (id === "money") return moneyTabs.some(tab => enabled(tab.id));
     if (id === "password") return passwordTabs.some(tab => enabled(tab.id));
+    if (id === "converter") return converterTabs.some(tab => enabled(tab.id));
     if (id === "compare") return compareTabs.some(tab => enabled(tab.id));
     return enabled(id);
   }
   const inSidebar = (page: NavigationPage) => available(page) && !hidden.includes(page.id);
-  const preferred = pages.find(page => page.id === startup && inSidebar(page));
+  const restored = restorePage && pages.find(page => page.id === lastPage && inSidebar(page));
+  const preferred = restored || pages.find(page => page.id === startup && inSidebar(page));
   return { enabled, available, inSidebar, home: preferred?.id ?? pages.find(inSidebar)?.id ?? "settings" };
 }

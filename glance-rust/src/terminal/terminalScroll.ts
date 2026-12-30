@@ -1,6 +1,6 @@
 import type { Terminal } from "@xterm/xterm";
 
-export function attachTerminalScroll(term: Terminal, host: HTMLElement) {
+export function attachTerminalScroll(term: Terminal, host: HTMLElement, onScrollback: (visible: boolean) => void) {
   const rail = document.createElement("input");
   rail.type = "range";
   rail.className = "cli-app-scroll";
@@ -20,7 +20,18 @@ export function attachTerminalScroll(term: Terminal, host: HTMLElement) {
     rail.valueAsNumber = value;
     previous = rail.valueAsNumber;
   }
+  let scrolled = false;
+  function checkPosition() {
+    const buffer = term.buffer.active;
+    const next = buffer.type === "normal" && buffer.viewportY < buffer.baseY;
+    if (next === scrolled) return;
+    scrolled = next;
+    onScrollback(next);
+  }
+  const scroll = term.onScroll(checkPosition);
+  const resize = term.onResize(checkPosition);
   const parsed = term.onWriteParsed(() => {
+    checkPosition();
     const show = term.buffer.active.type === "alternate" && tracksWheel();
     if (rail.hidden === show) {
       rail.hidden = !show;
@@ -60,6 +71,8 @@ export function attachTerminalScroll(term: Terminal, host: HTMLElement) {
   host.addEventListener("wheel", wheel, { capture: true, passive: false });
   return () => {
     host.removeEventListener("wheel", wheel, true);
+    scroll.dispose();
+    resize.dispose();
     parsed.dispose();
     rail.remove();
   };

@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useLayoutEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { GlanceMark } from "../components/GlanceMark";
@@ -81,7 +82,7 @@ export function EventEditor({ day, calendars, event, close }: Props) {
       <div className="dialog-actions">
         {event && !readOnly && !confirm && <button type="button" disabled={busy} onClick={() => { setConfirm(true); setError(""); }}>Delete</button>}
         <button type="button" disabled={busy} onClick={() => confirm ? setConfirm(false) : close()}>{readOnly ? "Close" : "Cancel"}</button>
-        {!readOnly && <button type="submit" formNoValidate={confirm} disabled={busy}>{busy ? "Working…" : confirm ? "Delete event" : "Save"}</button>}
+        {!readOnly && <button type="submit" formNoValidate={confirm} disabled={busy}>{busy ? <Loader label="Working…" /> : confirm ? "Delete event" : "Save"}</button>}
       </div>
     </form>
   </dialog>;

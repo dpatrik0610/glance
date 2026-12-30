@@ -54,6 +54,7 @@ pub(crate) fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     crate::clipboard::setup(app.handle());
     crate::system::notifications::setup(app);
+    crate::scripts::setup(app, has_flag("--tray") && crate::registration::starts_with_windows());
     crate::timers::setup(app);
     crate::reminders::setup(app);
     crate::developer::monitor_cloudflare(app.handle().clone());

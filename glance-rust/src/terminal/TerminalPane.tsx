@@ -41,12 +41,13 @@ async function writeInput(id: number, data: string, cancelled: () => boolean) {
   }
 }
 
-export function TerminalPane({ tab, active, profile, directory, command, theme, findOpen, onCloseFind, ref }: {
+export function TerminalPane({ tab, focused, profile, directory, command, scriptId, theme, findOpen, onCloseFind, ref }: {
   tab: string;
-  active: boolean;
+  focused: boolean;
   profile: ShellProfile;
   directory: string;
   command?: string;
+  scriptId?: string;
   theme: Theme["colors"];
   findOpen: boolean;
   onCloseFind: () => void;
@@ -55,6 +56,7 @@ export function TerminalPane({ tab, active, profile, directory, command, theme, 
   const host = useRef<HTMLDivElement>(null);
   const terminal = useRef<Terminal | null>(null);
   const search = useRef<SearchAddon | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const [query, setQuery] = useState("");
   const [found, setFound] = useState(true);
   const [status, setStatus] = useState<Status>("starting");
@@ -87,7 +89,7 @@ export function TerminalPane({ tab, active, profile, directory, command, theme, 
     term.loadAddon(fit);
     term.open(element);
     const detachCaret = attachSmoothCaret(term, element);
-    const detachScroll = attachTerminalScroll(term, element);
+    const detachScroll = attachTerminalScroll(term, element, setScrolled);
     terminal.current = term;
     let id: number | undefined;
     let opening = false;
@@ -154,7 +156,7 @@ export function TerminalPane({ tab, active, profile, directory, command, theme, 
 
     async function run(cols: number, rows: number) {
       try {
-        const session = await invoke<number>("terminal_open", { profile, cols, rows, directory: directory || null });
+        const session = await invoke<number>("terminal_open", { profile, cols, rows, scriptId, directory: directory || null });
         id = session;
         if (disposed) {
           await invoke("terminal_close", { id: session });
@@ -188,7 +190,6 @@ export function TerminalPane({ tab, active, profile, directory, command, theme, 
       if (cols !== term.cols || rows !== term.rows) term.resize(cols, rows);
       if (!opening) {
         opening = true;
-        term.focus();
         void run(cols, rows);
       }
     });
@@ -206,11 +207,15 @@ export function TerminalPane({ tab, active, profile, directory, command, theme, 
       search.current = null;
       if (id !== undefined) void invoke("terminal_close", { id }).catch(() => undefined);
     };
-  }, [directory, profile, command]);
+  }, [directory, profile, command, scriptId]);
 
   useEffect(() => {
     if (terminal.current) terminal.current.options.theme = terminalTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (focused && !findOpen) terminal.current?.focus();
+  }, [focused, findOpen]);
 
   function find(text: string, previous = false, incremental = false) {
     if (!text) {
@@ -229,7 +234,7 @@ export function TerminalPane({ tab, active, profile, directory, command, theme, 
   }
 
   return (
-    <div className="cli-pane" role="tabpanel" hidden={!active} id={tab + "-panel"} aria-labelledby={tab + "-tab"}>
+    <div className="cli-pane">
       {findOpen && (
         <form className="cli-field" onSubmit={event => { event.preventDefault(); find(query); }}>
           <input id={tab + "-find"} type="search" aria-label="Find in scrollback" placeholder="Find in scrollback" value={query}
@@ -255,6 +260,11 @@ export function TerminalPane({ tab, active, profile, directory, command, theme, 
         </form>
       )}
       <div className="cli-terminal" ref={host} />
+      {scrolled && <button className="cli-jump cli-next" title="Jump to bottom (Ctrl+Shift+End)"
+        aria-label="Jump to bottom" onClick={() => {
+          terminal.current?.scrollToBottom();
+          terminal.current?.focus();
+        }}><Icon name="chevron" /></button>}
       {status === "starting" && <div className="cli-status"><Loader label="Starting shell…" /></div>}
       {status && status !== "starting" && <p className={status.error ? "cli-status danger" : "cli-status"}
         role={status.error ? "alert" : "status"}>{status.text}</p>}

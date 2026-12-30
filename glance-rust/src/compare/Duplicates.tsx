@@ -1,10 +1,11 @@
+import { Loader } from "../components/Loader";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useMemo, useState } from "react";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../Icon";
 import { bytes } from "../system/format";
 import { DropCard } from "./DropCard";
-import { sendFolders } from "./sendFolders";
+import { sendFiles } from "../components/sendFiles";
 
 type Group = { size: number; files: { path: string; modified: number }[] };
 type Report = { version: number; groups: Group[]; skipped: number; recycled: number; error: string | null };
@@ -53,7 +54,7 @@ export function Duplicates() {
 
   function pick(files?: File[], remove?: number) {
     return run("action", async () => {
-      if (files) await sendFolders(files);
+      if (files) await sendFiles(files, true);
       const next = await invoke<string[]>("duplicate_roots", { dropped: !!files, remove });
       if (next.length !== roots.length) {
         setRoots(next);
@@ -107,7 +108,7 @@ export function Duplicates() {
     </div>
     <section className="compare-output" aria-label="Duplicate files">
       <div className="compare-status">
-        <span role="status">{busy === "recycle" ? "Checking and recycling copies…" : report ? <>
+        <span role="status">{busy === "recycle" ? <Loader label="Checking and recycling copies…" /> : busy === "scan" ? <Loader label={message} /> : report ? <>
           {length ? report.groups.length.toLocaleString() + " sets · " + bytes(summary.size) + " reclaimable" : "No duplicates found"}
           {!!report.recycled && " · " + report.recycled + " recycled"}
           {!!report.skipped && " · " + report.skipped + " skipped"}

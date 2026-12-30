@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useEffect, useRef, useState } from "react";
 import { copyText } from "../components/CopyFeedback";
 import { Icon } from "../Icon";
@@ -51,7 +52,7 @@ export function HashTab() {
         <button className="primary" disabled={pending} onClick={() => {
           setResults(undefined);
           setPending(true);
-        }}>{pending ? "Hashing…" : "Hash text"}</button>
+        }}>{pending ? <Loader label="Hashing…" /> : "Hash text"}</button>
       </div>
       {results && <div className="hash-results" tabIndex={0} role="region" aria-label="Hashes">
         <p className="details">Copied hashes clear from the clipboard after 30 seconds.</p>

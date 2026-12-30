@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useRef, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Icon } from "../Icon";
@@ -24,7 +25,7 @@ export default function BoardPage(props: NotesProps) {
   const [deleting, setDeleting] = useState<Board>();
   const [prompt, ask] = useState<{title: string; value: string; save: (text: string) => void}>();
   const request: Ask = (title, value, save) => ask({ title, value, save });
-  if (!library) return <Page title="Board">{error || "Opening boards…"}</Page>;
+  if (!library) return <Page title="Board">{error || <Loader label="Opening boards…" />}</Page>;
   const { boards, current } = library;
   const board = boards.find(b => b.id === current)!;
   const target = boards.find(b => b.id === menu.target) ?? board;

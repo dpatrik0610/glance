@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { searchCities, type City } from "./weather";
@@ -33,7 +34,7 @@ export function CitySearch({ pick, cancel }: { pick: (city: City) => void; cance
       <button className="action"><Icon name="search" />Search</button>
       {cancel && <button type="button" onClick={cancel}>Cancel</button>}
     </form>
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status">{message === "Searching…" ? <Loader label={message} /> : message}</p>}
     {cities.map((city, i) => <button key={i} onClick={() => pick(city)}>{city.name}</button>)}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { Loader } from "../components/Loader";
 import { isTauri } from "@tauri-apps/api/core";
 import { memo, type CSSProperties } from "react";
 import { PublicIp } from "./PublicIp";
@@ -89,7 +90,7 @@ export const SpeedTest = memo(function SpeedTest({ network }: { network: string 
     <section className="network-panel speed-test">
       <header>
         <h2>Speed test</h2>
-        <span className={speed.stage === "failed" ? "danger" : "details"} role="status" title={speed.note}>{speed.note}</span>
+        <span className={speed.stage === "failed" ? "danger" : "details"} role="status" title={speed.note}>{stages.some(s => s.id === speed.stage) ? <Loader label={speed.note} /> : speed.note}</span>
       </header>
       <SpeedGauge speed={speed} onStart={start} />
       <div className="speed-results">
