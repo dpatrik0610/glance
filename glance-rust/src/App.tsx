@@ -10,6 +10,7 @@ import { useMoney } from "./money/useMoney";
 import { layoutKey } from "./terminal/layout";
 import { pageAccess, type MonitorPage, type PageId, type MoneyTab } from "./layout/pages";
 import { useExplorer } from "./terminal/useExplorer";
+import { useUsageRecorder } from "./analysis/usageStore";
 import { System } from "./system/System";
 import { SettingsPage } from "./settings/SettingsPage";
 import { useThemes } from "./themes/useThemes";
@@ -53,6 +54,7 @@ function readSidebarPreference() {
 export default function App() {
   const themes = useThemes();
   const settings = usePageSettings();
+  useUsageRecorder(settings.enabled("system-history") || settings.enabled("analysis"));
   const { restorePage, restoreCli } = settings.preferences;
   const [page, setPage] = useState<PageId>(() => {
     if (!restorePage) return settings.home;
@@ -157,7 +159,7 @@ export default function App() {
           <div className="shell" data-theme={themes.active.name}>
             <CopyFeedback />
             <Sidebar page={page} onSelect={select} collapsed={sidebarCollapsed} />
-            <Activity mode={page === monitorPage || page === "analysis" ? "visible" : "hidden"}>
+            <Activity mode={page === monitorPage ? "visible" : "hidden"}>
               <System page={monitorPage} visible={page === monitorPage} />
             </Activity>
             {settings.enabled("notes") && (

@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { captureUsage } from "../analysis/usageStore";
 import { useGeneral } from "../settings/GeneralSettings";
 import { recordUsage, type HistorySample } from "./usageHistory";
 
@@ -42,13 +41,12 @@ export interface ProcessGroup {
   networkEndpoints: number | null;
 }
 
-export function useSystem(includeEndpoints: boolean, historyEnabled: boolean) {
-  const { refreshMs, keepHistory } = useGeneral();
-  const storeUsage = keepHistory && historyEnabled;
+export function useSystem(includeEndpoints: boolean, showHistory: boolean) {
+  const { refreshMs } = useGeneral();
   const [readings, setReadings] = useState<{ current?: Snapshot; history: HistorySample[] }>({ history: [] });
   const [windowVisible, setWindowVisible] = useState(false);
   const [failed, setFailed] = useState(false);
-  const sampling = useEffectEvent(() => ({ includeEndpoints, includeProcesses: includeEndpoints || storeUsage }));
+  const sampling = useEffectEvent(() => ({ includeEndpoints, includeProcesses: includeEndpoints || showHistory }));
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -70,8 +68,6 @@ export function useSystem(includeEndpoints: boolean, historyEnabled: boolean) {
         const next = await invoke<Snapshot>("system_snapshot", { reset, ...options });
         if (disposed || !visible || version !== visibilityVersion) return;
         const sampledAt = performance.now();
-        // Wait for delta-based CPU, GPU and I/O counters after visibility changes.
-        if (storeUsage && !newSegment) captureUsage(next, Date.now());
         reset = false;
         setFailed(false);
         setReadings(previous => ({
@@ -120,7 +116,7 @@ export function useSystem(includeEndpoints: boolean, historyEnabled: boolean) {
       window.clearTimeout(timer);
       unsubscribe?.();
     };
-  }, [storeUsage, refreshMs]);
+  }, [showHistory, refreshMs]);
 
   return { ...readings, failed, windowVisible };
 }

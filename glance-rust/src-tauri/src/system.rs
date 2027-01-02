@@ -1,4 +1,5 @@
 mod devices;
+pub(crate) mod history;
 pub(crate) mod network;
 pub(crate) mod notifications;
 mod performance;
@@ -6,6 +7,7 @@ pub(crate) mod ports;
 mod process_network;
 mod processes;
 mod temperatures;
+pub(crate) mod tray;
 
 use std::num::NonZeroU32;
 use std::sync::{Arc, Mutex};
@@ -73,6 +75,7 @@ pub(crate) async fn process_details(name: String) -> Result<Vec<ProcessDetail>, 
 
 #[derive(Default)]
 struct Sampler {
+    skip_volumes: bool,
     last_sample: Option<Instant>,
     cpu: Option<CpuTimes>,
     processes: Option<Processes>,
@@ -102,11 +105,12 @@ impl Sampler {
         if self.query.is_none() && (previous.is_none() || reset) {
             self.query = Query::open(true);
         }
-        if reset
-            || self
-                .volumes
-                .as_ref()
-                .is_none_or(|(last, _)| now.duration_since(*last) >= Duration::from_secs(10))
+        if !self.skip_volumes
+            && (reset
+                || self
+                    .volumes
+                    .as_ref()
+                    .is_none_or(|(last, _)| now.duration_since(*last) >= Duration::from_secs(10)))
         {
             self.volumes = Some((now, devices::volumes()));
         }

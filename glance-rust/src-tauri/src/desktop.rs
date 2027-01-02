@@ -52,6 +52,7 @@ pub(crate) fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if tray_ready {
         island::setup(app.handle());
     }
+    crate::system::history::setup(app)?;
     crate::clipboard::setup(app.handle());
     crate::system::notifications::setup(app);
     crate::scripts::setup(
@@ -150,13 +151,15 @@ fn install_tray(app: &App, shortcut_status: &str) -> Result<(), Box<dyn std::err
     let exit = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
     let restart = MenuItem::with_id(app, "restart", "Restart Glance", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &restart, &exit])?;
-    TrayIconBuilder::new()
+    let title = if crate::updates::development(app.handle()) {
+        "Glance Dev"
+    } else {
+        "Glance"
+    };
+    let (hover, hovered) = tokio::sync::watch::channel(false);
+    let tray = TrayIconBuilder::new()
         .icon(icon.clone())
-        .tooltip(if crate::updates::development(app.handle()) {
-            "Glance Dev"
-        } else {
-            "Glance"
-        })
+        .tooltip(title)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -165,19 +168,22 @@ fn install_tray(app: &App, shortcut_status: &str) -> Result<(), Box<dyn std::err
             "exit" => app.exit(0),
             _ => {}
         })
-        .on_tray_icon_event(|tray, event| {
-            if matches!(
-                event,
-                TrayIconEvent::Click {
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
-                }
-            ) {
-                activate(tray.app_handle(), Trigger::Tray);
+        .on_tray_icon_event(move |tray, event| match event {
+            TrayIconEvent::Enter { .. } => {
+                hover.send_replace(true);
             }
+            TrayIconEvent::Leave { .. } => {
+                hover.send_replace(false);
+            }
+            TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } => activate(tray.app_handle(), Trigger::Tray),
+            _ => {}
         })
         .build(app)?;
+    tauri::async_runtime::spawn(crate::system::tray::update(tray, title, hovered));
     app.manage(open);
     Ok(())
 }

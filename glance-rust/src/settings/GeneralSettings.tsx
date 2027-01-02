@@ -150,7 +150,7 @@ export function GeneralSettings({ themes }: { themes: Theme[] }) {
         {slider("refreshMs", "Refresh rate", refreshRange)}
         {toggle("fahrenheit", "Show sensor temperatures in Fahrenheit")}
         {(enabled("system-history") || enabled("analysis")) &&
-          toggle("keepHistory", "Save usage history", "Store one sample per minute locally for up to 30 days. Turning this off keeps existing samples.")}
+          toggle("keepHistory", "Save usage history", "Save one sample per minute locally for up to 30 days, including while Glance runs in the tray. Turning this off keeps existing samples.")}
       </section>
       <section id="settings-window" className="page-settings" tabIndex={-1}>
         <h2>Window</h2>

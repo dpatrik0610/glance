@@ -26,7 +26,7 @@ export function System({ page, visible }: { page: MonitorPage; visible: boolean 
   const [diskVisited, setDiskVisited] = useState(page === "disk");
   if (page === "disk" && !diskVisited) setDiskVisited(true);
   const showLive = visible && page === "system" && tab === "system-live";
-  const { history, failed, windowVisible, current: latest } = useSystem(showLive, enabled("system-history") || enabled("analysis"));
+  const { history, failed, windowVisible, current: latest } = useSystem(showLive, page === "system" && (showLive || range === "60s" || !!target));
   const current = failed ? undefined : latest;
   const desktop = isTauri();
   const connecting = desktop && !failed && !current;

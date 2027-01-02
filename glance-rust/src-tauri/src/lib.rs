@@ -168,6 +168,8 @@ pub fn run() -> tauri::Result<()> {
             system::network::network_connections,
             system::network::network_latency,
             system::network::network_dns,
+            system::history::set_usage_recording,
+            system::history::pending_usage,
             system::system_snapshot,
             system::process_details,
             system::ports::listening_ports,

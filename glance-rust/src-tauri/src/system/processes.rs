@@ -60,6 +60,33 @@ pub(super) struct ProcessGroup {
     network_endpoints: Option<u32>,
 }
 
+pub(super) fn retain_history_leaders(groups: &mut Vec<ProcessGroup>) {
+    if groups.len() <= 5 {
+        return;
+    }
+    let mut keep = vec![false; groups.len()];
+    let mut indices: Vec<_> = (0..groups.len()).collect();
+    let metrics: [fn(&ProcessGroup) -> Option<f64>; 4] = [
+        |g| g.cpu_percent,
+        |g| g.gpu_percent,
+        |g| Some(g.working_set_bytes as f64),
+        |g| g.io_bytes_per_second,
+    ];
+    for metric in metrics {
+        indices.select_nth_unstable_by(5, |&a, &b| {
+            let value = |i: usize| metric(&groups[i]).unwrap_or_default();
+            value(b).total_cmp(&value(a)).then(a.cmp(&b))
+        });
+        for &i in indices.iter().take(5) {
+            if metric(&groups[i]).is_some_and(|v| v > 0.0) {
+                keep[i] = true;
+            }
+        }
+    }
+    let mut selected = keep.into_iter();
+    groups.retain(|_| selected.next().unwrap_or_default());
+}
+
 impl Processes {
     pub(super) fn sample(
         &mut self,
