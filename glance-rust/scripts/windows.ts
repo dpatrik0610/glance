@@ -8,12 +8,12 @@ if (process.platform !== "win32" || process.arch !== "x64" || !["dev", "release"
   throw new Error("Run bun run build:dev or build:release on Windows x64.");
 }
 const dev = mode === "dev";
-const target = "src-tauri/target/release";
+const target = `src-tauri/target/${dev ? "debug" : "release"}`;
 const out = `src-tauri/target/artifacts/${mode}`;
 const args = ["bun", "run", "tauri", "build", "--ci"];
 const env = { ...process.env };
 if (dev) {
-  args.push("--no-bundle", "--features", "tauri/devtools", "--config", JSON.stringify({ productName: "Glance Dev" }));
+  args.push("--debug", "--no-bundle", "--features", "tauri/devtools", "--config", JSON.stringify({ productName: "Glance Dev" }));
 } else {
   const key = join(homedir(), ".tauri", "glance-rust", "updater.key");
   if (!env.TAURI_SIGNING_PRIVATE_KEY && !await Bun.file(key).exists()) {

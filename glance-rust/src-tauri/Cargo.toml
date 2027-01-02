@@ -1,6 +1,6 @@
 [package]
 name = "glance-rust"
-version = "1.2.1"
+version = "1.2.2"
 description = "Glance Windows desktop dashboard"
 edition = "2024"
 
@@ -90,7 +90,10 @@ image = { version = "0.25", default-features = false, features = ["png", "bmp", 
 base64 = "0.22"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
 
-# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.dev]
+debug = 1
+incremental = true
+
 [profile.release]
 codegen-units = 1
 lto = true

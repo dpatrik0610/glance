@@ -2,11 +2,11 @@
   "name": "glance-rust",
   "private": true,
   "packageManager": "bun@1.4.4",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && bun scripts/frontend.ts",
     "build:dev": "bun scripts/windows.ts dev",
     "build:release": "bun scripts/windows.ts release",
     "preview": "vite preview",

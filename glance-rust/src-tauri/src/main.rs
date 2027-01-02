@@ -1,5 +1,5 @@
-// Prevents additional console window on Windows in release, DO NOT REMOVE!!
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// Tauri sets dev for the hot-reload server only.
+#![cfg_attr(not(dev), windows_subsystem = "windows")]
 
 fn main() -> tauri::Result<()> {
     glance_rust_lib::run()
