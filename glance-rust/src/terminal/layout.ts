@@ -1,3 +1,4 @@
+import type { TerminalRequest } from "./useExplorer";
 import type { PageTab } from "../layout/Page";
 import type { TabAppearance } from "./TabSettings";
 import type { ShellProfile } from "./TerminalPane";
@@ -9,13 +10,13 @@ const profiles = { powerShell: "PowerShell", commandPrompt: "Command Prompt" } s
 export interface SessionTab extends PageTab<string>, TabAppearance {
   profile: ShellProfile;
   directory: string;
-  panes: { id: string; directory?: string; command?: string; scriptId?: string }[];
+  panes: { id: string; directory?: string; command?: TerminalRequest["command"]; scriptId?: string }[];
   active: number;
   stacked: boolean;
   ratio: number;
 }
 
-export function session(number: number, profile: ShellProfile, directory: string, command?: string, scriptId?: string): SessionTab {
+export function session(number: number, profile: ShellProfile, directory: string, command?: TerminalRequest["command"], scriptId?: string): SessionTab {
   const id = "cli-session-" + number;
   return {
     id, profile, directory, label: `${profiles[profile]} ${number}`, icon: "terminal",

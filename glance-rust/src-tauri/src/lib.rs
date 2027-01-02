@@ -83,7 +83,7 @@ pub fn run() -> tauri::Result<()> {
             updates::check_update,
             updates::update_status,
             updates::install_update,
-            scripts::scripts_database,
+            scripts::scripts_pick,
             scripts::scripts_active,
             scripts::scripts_list,
             scripts::scripts_save,

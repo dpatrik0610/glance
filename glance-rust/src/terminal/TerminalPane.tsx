@@ -1,3 +1,4 @@
+import type { TerminalRequest } from "./useExplorer";
 import { copyText } from "../components/CopyFeedback";
 import { invoke } from "@tauri-apps/api/core";
 import { FitAddon } from "@xterm/addon-fit";
@@ -48,7 +49,7 @@ export function TerminalPane({ tab, focused, profile, directory, onDirectory, co
   profile: ShellProfile;
   directory: string;
   onDirectory: (directory: string) => void;
-  command?: string;
+  command?: TerminalRequest["command"];
   scriptId?: string;
   theme: Theme["colors"];
   findOpen: boolean;
@@ -169,13 +170,16 @@ export function TerminalPane({ tab, focused, profile, directory, onDirectory, co
 
     async function run(cols: number, rows: number) {
       try {
-        const session = await invoke<number>("terminal_open", { profile, cols, rows, scriptId, directory: startDirectory || null });
+        const session = await invoke<number>("terminal_open", {
+          profile, cols, rows, scriptId, directory: startDirectory || null,
+          powershell: typeof command === "object" ? command.powershell : undefined,
+        });
         id = session;
         if (disposed) {
           await invoke("terminal_close", { id: session });
           return;
         }
-        if (command) await writeInput(session, command + "\r", () => disposed || ended);
+        if (typeof command === "string") await writeInput(session, command + "\r", () => disposed || ended);
         term.options.disableStdin = false;
         setStatus(null);
         if (term.cols !== cols || term.rows !== rows) {

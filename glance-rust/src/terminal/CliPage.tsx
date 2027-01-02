@@ -50,7 +50,7 @@ export default function CliPage({ visible, theme, explorer }: {
   const menu = useContextMenu<string>();
   const menuTab = tabs.find(tab => tab.id === menu.target);
   const editedTab = tabs.find(tab => tab.id === editing);
-  const [overflow, setOverflow] = useState(false);
+  const [overflow, setOverflow] = useState("");
   const remaining = shellLimit - tabs.reduce((count, tab) => count + tab.panes.length, 0);
   const full = remaining === 0;
   const handled = useRef<TerminalRequest[]>([]);
@@ -58,10 +58,13 @@ export default function CliPage({ visible, theme, explorer }: {
   const openFolders = useEffectEvent((folders: TerminalRequest[]) => {
     if (!folders.length || handled.current === folders) return;
     handled.current = folders;
-    for (const { directory, name, command, scriptId } of folders.slice(0, remaining)) {
+    const skipScripts = folders.length > remaining && folders.some(folder => folder.scriptId || folder.command);
+    const requests = skipScripts ? folders.filter(folder => !folder.scriptId && !folder.command) : folders;
+    for (const { directory, name, command, scriptId } of requests.slice(0, remaining)) {
       openTab(directory, command || scriptId ? "powerShell" : profile, { name }, command, scriptId);
     }
-    setOverflow(folders.length > remaining);
+    setOverflow(skipScripts ? "Too few free shells. No scripts started. Close panes or run in the background."
+      : folders.length > remaining ? "All " + shellLimit + " shells are in use. Close a pane and try Open CLI again." : "");
     explorer.consumed(folders.length);
   });
   useEffect(() => { openFolders(explorer.folders); }, [explorer.folders]);
@@ -72,7 +75,7 @@ export default function CliPage({ visible, theme, explorer }: {
     }
   }, [selected, visible]);
 
-  function openTab(directory = "", shell = profile, appearance: TabAppearance = {}, command?: string, scriptId?: string) {
+  function openTab(directory = "", shell = profile, appearance: TabAppearance = {}, command?: TerminalRequest["command"], scriptId?: string) {
     if (full) return;
     const tab = session(++sequence.current, shell, directory, command, scriptId);
     setTabs(current => [...current, { ...tab, ...appearance }]);
@@ -90,7 +93,7 @@ export default function CliPage({ visible, theme, explorer }: {
   function closePane(tab: SessionTab, index: number) {
     if (tab.panes.length === 1) return closeTab(tab.id);
     updateTab(tab.id, { panes: tab.panes.filter((_, i) => i !== index), active: 0 });
-    setOverflow(false);
+    setOverflow("");
     setFindOpen(false);
   }
 
@@ -109,7 +112,7 @@ export default function CliPage({ visible, theme, explorer }: {
   }
 
   function closeTab(id: string) {
-    setOverflow(false);
+    setOverflow("");
     const index = tabs.findIndex(tab => tab.id === id);
     const next = id === selected
       ? tabs[index + 1] ?? tabs[index - 1]
@@ -185,7 +188,7 @@ export default function CliPage({ visible, theme, explorer }: {
               onEdit={selected ? () => setEditing(selected) : undefined} onScrollTo={selected ? scrollTo : undefined} />
           </div>
         </div>
-        {overflow && <p className="danger" role="alert">All {shellLimit} shells are in use. Close a pane and try Open CLI again.</p>}
+        {overflow && <p className="danger" role="alert">{overflow}</p>}
         {restoreCli && saveError && <p className="danger" role="alert">Couldn’t save the terminal layout.</p>}
         <div className="cli-body">
           {tabs.length === 0 && <p className="cli-empty">Open a tab to start a shell.</p>}

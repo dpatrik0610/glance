@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 export type Schedule =
   | { kind: "manual" | "startup" }
   | { kind: "once"; at: number }
-  | { kind: "daily"; minute: number }
+  | { kind: "daily" | "weekdays"; minute: number }
   | { kind: "repeat"; at: number; minutes: number; count: number };
 
 const labels = {
-  manual: "Manual", once: "Run once", repeat: "Repeat", daily: "Every day", startup: "Windows sign-in",
+  manual: "Manual", once: "Run once", repeat: "Repeat", daily: "Every day", weekdays: "Weekdays", startup: "Windows sign-in",
 };
 
 function clock(minute: number) {
@@ -23,6 +23,7 @@ function localDate(at: number) {
 export function describe(schedule: Schedule, runs: number) {
   switch (schedule.kind) {
     case "once": return runs ? "Completed" : new Date(schedule.at * 1000).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+    case "weekdays": return "Mon–Fri · " + clock(schedule.minute);
     case "daily": return "Daily · " + clock(schedule.minute);
     case "repeat": return schedule.count && runs >= schedule.count ? "Completed"
       : "Every " + schedule.minutes + " min" + (schedule.count ? " · " + runs + "/" + schedule.count : "");
@@ -43,7 +44,7 @@ export function ScheduleFields({ value, change }: { value: Schedule; change: (sc
     const at = Math.floor(Date.now() / 60000) * 60 + 300;
     if (kind === "once") change({ kind, at });
     else if (kind === "repeat") change({ kind, at, minutes: 60, count: 0 });
-    else if (kind === "daily") change({ kind, minute: 540 });
+    else if (kind === "daily" || kind === "weekdays") change({ kind, minute: 540 });
     else change({ kind });
   }
   return <section className="script-schedule" aria-label="Automation">
@@ -57,7 +58,7 @@ export function ScheduleFields({ value, change }: { value: Schedule; change: (sc
         <input type="datetime-local" required value={value.at ? localDate(value.at) : ""}
           onChange={event => change({ ...value, at: Date.parse(event.target.value) / 1000 || 0 })} />
       </label>}
-      {value.kind === "daily" && <label>At
+      {"minute" in value && <label>At
         <input type="time" required value={value.minute < 0 ? "" : clock(value.minute)}
           onChange={event => change({ ...value, minute: event.target.value ? event.target.valueAsNumber / 60000 : -1 })} />
       </label>}
@@ -69,7 +70,7 @@ export function ScheduleFields({ value, change }: { value: Schedule; change: (sc
       </>}
     </div>
     {value.kind === "startup" ? <StartupHint /> : <p>{value.kind === "manual"
-      ? "Run on demand. Only run code you trust."
+      ? "Run on demand. Only run items you trust."
       : "Runs in the background while Glance is open or in the tray."}
       {value.kind === "repeat" && " Leave Runs empty to repeat indefinitely."}</p>}
   </section>;

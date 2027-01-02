@@ -4,18 +4,22 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 export interface TerminalRequest {
   directory: string;
-  command?: string;
+  command?: string | { powershell: string };
   scriptId?: string;
   name?: string;
 }
+
+type QueuedTerminal = { target: string; command?: string; scriptId?: string };
 
 export type OpenTerminal = (request: TerminalRequest) => void;
 
 export function useExplorer(enabled: boolean, showCli: () => void) {
   const [folders, setFolders] = useState<TerminalRequest[]>([]);
-  const receive = useEffectEvent((paths: string[]) => {
+  const receive = useEffectEvent((paths: QueuedTerminal[]) => {
     if (!paths.length || !enabled) return;
-    setFolders(current => [...current, ...paths.map(directory => ({ directory }))]);
+    setFolders(current => [...current, ...paths.map(({ target, command, scriptId }) => ({
+      directory: target, command: command ? { powershell: command } : undefined, scriptId,
+    }))]);
     showCli();
   });
 
@@ -25,7 +29,7 @@ export function useExplorer(enabled: boolean, showCli: () => void) {
     let unsubscribe: (() => void) | undefined;
 
     async function drain() {
-      const paths = await invoke<string[]>("terminal_requests");
+      const paths = await invoke<QueuedTerminal[]>("terminal_requests");
       if (!disposed) receive(paths);
     }
 

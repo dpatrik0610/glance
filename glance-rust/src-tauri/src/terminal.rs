@@ -11,7 +11,7 @@ use std::{
 };
 
 use conpty::{Console, create_job, dimensions};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::{
     Manager, State, Webview,
     async_runtime::{self, Receiver, channel},
@@ -38,9 +38,20 @@ pub(crate) enum Shell {
 #[derive(Default)]
 pub(crate) struct Sessions(Mutex<Registry>);
 
+#[derive(Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct TerminalRequest {
+    #[serde(rename = "target")]
+    pub directory: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script_id: Option<String>,
+}
+
 #[derive(Default)]
 struct Registry {
-    pending: Vec<String>,
+    pending: Vec<TerminalRequest>,
     next_id: u32,
     live: HashMap<u32, Session>,
 }
@@ -62,17 +73,24 @@ impl Sessions {
         if !Path::new(&directory).is_absolute() || directory.contains('\0') {
             return false;
         }
+        self.queue_terminal(TerminalRequest {
+            directory,
+            ..Default::default()
+        })
+    }
+
+    pub(crate) fn queue_terminal(&self, request: TerminalRequest) -> bool {
         let mut registry = lock(&self.0);
         if registry.pending.len() >= TAB_LIMIT {
             return false;
         }
-        registry.pending.push(directory);
+        registry.pending.push(request);
         true
     }
 }
 
 #[tauri::command]
-pub(crate) fn terminal_requests(sessions: State<'_, Sessions>) -> Vec<String> {
+pub(crate) fn terminal_requests(sessions: State<'_, Sessions>) -> Vec<TerminalRequest> {
     std::mem::take(&mut lock(&sessions.0).pending)
 }
 
@@ -174,6 +192,7 @@ pub(crate) fn page_load(webview: &Webview, payload: &PageLoadPayload<'_>) {
 pub(crate) async fn terminal_open(
     window: tauri::WebviewWindow,
     script_id: Option<String>,
+    powershell: Option<String>,
     profile: Shell,
     cols: i16,
     rows: i16,
@@ -182,9 +201,19 @@ pub(crate) async fn terminal_open(
     let size = dimensions(cols, rows).map_err(|error| error.to_string())?;
     async_runtime::spawn_blocking(move || {
         let app = window.app_handle();
-        let script = script_id
-            .map(|id| crate::scripts::terminal_run(&window, &id))
-            .transpose()?;
+        let script = match (script_id, powershell) {
+            (Some(id), None) => Some(crate::scripts::terminal_run(&window, &id)?),
+            (None, Some(code))
+                if window.label() == "main" && crate::scripts::valid_command(&code) =>
+            {
+                Some(
+                    crate::scripts::Run::prepare(crate::scripts::Language::Ps1, &code, None)
+                        .map_err(|e| e.to_string())?,
+                )
+            }
+            (None, None) => None,
+            _ => return Err("Invalid terminal command.".into()),
+        };
         let profile = if script.is_some() {
             Shell::PowerShell
         } else {
@@ -324,7 +353,11 @@ mod tests {
         assert!(!sessions.queue_cli(["--cli".into(), ".".into()]));
         assert!(!sessions.queue_cli(["--tray".into()]));
         assert_eq!(
-            lock(&sessions.0).pending,
+            lock(&sessions.0)
+                .pending
+                .iter()
+                .map(|r| r.directory.as_str())
+                .collect::<Vec<_>>(),
             [r"C:\Folder with spaces", "D:\\"]
         );
     }
@@ -385,7 +418,7 @@ mod tests {
     fn powershell_runs_script_in_terminal() {
         let run = crate::scripts::Run::prepare(
             crate::scripts::Language::Ps1,
-            "Write-Output 'glance-script-ok'; [Environment]::Exit(0)",
+            "$message = 'glance-script-'\nWrite-Output ($message + 'ok')\n[Environment]::Exit(0)",
             None,
         )
         .unwrap();

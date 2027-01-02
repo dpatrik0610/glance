@@ -1,4 +1,7 @@
+mod routine;
+pub(crate) use routine::valid_command;
 mod runtime;
+use routine::Step;
 pub(crate) use runtime::{Language, Run};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -23,6 +26,7 @@ enum Schedule {
     Manual,
     Startup,
     Daily { minute: u16 },
+    Weekdays { minute: u16 },
     Once { at: i64 },
     Repeat { at: i64, minutes: u32, count: u32 },
 }
@@ -36,11 +40,18 @@ pub(crate) struct Script {
     language: Language,
     #[serde(default)]
     database: Option<PathBuf>,
+    #[serde(default)]
+    directories: Vec<PathBuf>,
+    #[serde(default)]
+    steps: Option<Vec<Step>>,
     schedule: Schedule,
 }
 
 impl Script {
     fn prepare(&self) -> io::Result<Run> {
+        if self.steps.is_some() {
+            return Err(io::Error::other("Routines cannot run as code."));
+        }
         Run::prepare(self.language, &self.code, self.database.as_deref())
     }
 
@@ -49,14 +60,34 @@ impl Script {
             || self.id.len() > 64
             || self.name.trim().is_empty()
             || self.name.chars().count() > 80
-            || self.code.trim().is_empty()
+            || (self.steps.is_none() && self.code.trim().is_empty())
             || self.code.len() > 1024 * 1024
             || self.code.contains('\0')
         {
             return Err("Enter a name and a script up to 1 MiB.".into());
         }
+        if let Some(steps) = &self.steps {
+            if steps.is_empty()
+                || steps.len() > 64
+                || !self.code.is_empty()
+                || !self.directories.is_empty()
+            {
+                return Err("Choose 1 to 64 routine steps.".into());
+            }
+            for step in steps {
+                step.validate()?;
+            }
+        }
+        if self.directories.len() > 32
+            || self
+                .directories
+                .iter()
+                .any(|dir| !dir.is_absolute() || dir.as_os_str().as_encoded_bytes().contains(&0))
+        {
+            return Err("Choose up to 32 working folders with absolute paths.".into());
+        }
         match self.schedule {
-            Schedule::Daily { minute } => minute < 1440,
+            Schedule::Daily { minute } | Schedule::Weekdays { minute } => minute < 1440,
             Schedule::Once { at } => at > 0,
             Schedule::Repeat { at, minutes, count } => {
                 at > 0 && (1..=525600).contains(&minutes) && count <= 10000
@@ -89,9 +120,11 @@ impl Entry {
                             .last
                             .map_or(at, |last| last.saturating_add(i64::from(minutes) * 60))
             }
-            Schedule::Daily { minute } => {
+            Schedule::Daily { minute } | Schedule::Weekdays { minute } => {
                 let current = u16::from(now.hour()) * 60 + u16::from(now.minute());
-                current == minute
+                (!matches!(self.script.schedule, Schedule::Weekdays { .. })
+                    || now.weekday().number_from_monday() <= 5)
+                    && current == minute
                     && self
                         .last
                         .and_then(|ts| OffsetDateTime::from_unix_timestamp(ts).ok())
@@ -104,7 +137,7 @@ impl Entry {
         match self.script.schedule {
             Schedule::Once { .. } => self.runs == 0,
             Schedule::Repeat { count, .. } => count == 0 || self.runs < count,
-            Schedule::Daily { .. } => true,
+            Schedule::Daily { .. } | Schedule::Weekdays { .. } => true,
             _ => false,
         }
     }
@@ -160,6 +193,25 @@ impl Library {
     fn running(&self, id: &str) -> bool {
         self.reports.get(id).is_some_and(|r| r.result.is_none())
     }
+
+    fn code_script(&self, id: &str) -> Result<&Script, String> {
+        self.entries
+            .iter()
+            .map(|e| &e.script)
+            .find(|s| s.id == id && s.steps.is_none())
+            .ok_or_else(|| "Choose a saved script. Routines cannot run other routines.".into())
+    }
+
+    fn start_report(&mut self, id: &str) {
+        self.reports.insert(
+            id.to_owned(),
+            Report {
+                started: OffsetDateTime::now_utc().unix_timestamp(),
+                result: None,
+                warning: false,
+            },
+        );
+    }
 }
 
 struct Scripts {
@@ -192,9 +244,11 @@ pub(crate) async fn scripts_active(window: WebviewWindow) -> Result<bool, String
 
 #[tauri::command]
 pub(crate) async fn scripts_list(window: WebviewWindow) -> Result<serde_json::Value, String> {
-    access(&window, |lib| {
+    let mut data = access(&window, |lib| {
         serde_json::to_value(lib).map_err(|e| e.to_string())
-    })
+    })?;
+    data["spotifyAvailable"] = routine::spotify_available().into();
+    Ok(data)
 }
 
 fn change(window: &WebviewWindow, id: &str, script: Option<Script>) -> Result<(), String> {
@@ -206,6 +260,17 @@ fn change(window: &WebviewWindow, id: &str, script: Option<Script>) -> Result<()
         let pos = lib.entries.iter().position(|e| e.script.id == id);
         if let Some(script) = script {
             script.validate()?;
+            if pos.is_some_and(|i| lib.entries[i].script.steps.is_some() != script.steps.is_some())
+            {
+                return Err("Cannot switch between script and routine.".into());
+            }
+            if let Some(steps) = &script.steps {
+                for step in steps {
+                    if let Some(target) = step.script_id() {
+                        lib.code_script(target)?;
+                    }
+                }
+            }
             let unchanged = pos.is_some_and(|i| lib.entries[i].script.schedule == script.schedule);
             if !unchanged
                 && matches!(script.schedule, Schedule::Once{at} | Schedule::Repeat{at,..} if at <= OffsetDateTime::now_utc().unix_timestamp())
@@ -223,6 +288,18 @@ fn change(window: &WebviewWindow, id: &str, script: Option<Script>) -> Result<()
                 None => lib.entries.push(entry),
             }
         } else if let Some(i) = pos {
+            if let Some(owner) = lib.entries.iter().find(|e| {
+                e.script
+                    .steps
+                    .iter()
+                    .flatten()
+                    .any(|step| step.script_id() == Some(id))
+            }) {
+                return Err(format!(
+                    "Remove this script from “{}” before deleting it.",
+                    owner.script.name
+                ));
+            }
             lib.entries.remove(i);
         }
         if let Err(e) = lib.persist() {
@@ -248,23 +325,27 @@ pub(crate) async fn scripts_delete(window: WebviewWindow, id: String) -> Result<
 }
 
 #[tauri::command]
-pub(crate) async fn scripts_database(window: tauri::Window) -> Result<Option<String>, String> {
+pub(crate) async fn scripts_pick(
+    window: tauri::Window,
+    folder: bool,
+    multiple: bool,
+) -> Result<Vec<String>, String> {
     if window.label() != "main" {
         return Err("Main window required.".into());
     }
-    tauri::async_runtime::spawn_blocking(move || crate::disk_scan::shell::pick_path(window, false))
-        .await
-        .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::disk_scan::shell::pick_paths(window, folder, multiple)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
-fn background(mut run: Run) -> io::Result<String> {
+fn background(mut run: Run, directory: &std::path::Path) -> io::Result<(String, bool)> {
     let (mut output, writer) = io::pipe()?;
     let mut child = run
         .background_command()?
         .creation_flags(CREATE_NO_WINDOW)
-        .current_dir(
-            std::env::home_dir().ok_or_else(|| io::Error::other("Home folder unavailable"))?,
-        )
+        .current_dir(directory)
         .stdin(Stdio::null())
         .stdout(writer.try_clone()?)
         .stderr(writer)
@@ -273,46 +354,40 @@ fn background(mut run: Run) -> io::Result<String> {
     output.by_ref().take(32768).read_to_end(&mut bytes)?;
     let extra = io::copy(&mut output, &mut io::sink())?;
     let status = child.wait()?;
-    Ok(format!(
-        "{}\n{}{}",
-        status,
-        String::from_utf8_lossy(&bytes),
-        if extra > 0 { "\n… truncated" } else { "" }
+    Ok((
+        format!(
+            "{}\n{}{}",
+            status,
+            String::from_utf8_lossy(&bytes),
+            if extra > 0 { "\n… truncated" } else { "" }
+        ),
+        !status.success(),
     ))
 }
 
 fn launch(app: &AppHandle, lib: &mut Library, script: Script) {
-    lib.reports.insert(
-        script.id.clone(),
-        Report {
-            started: OffsetDateTime::now_utc().unix_timestamp(),
-            result: None,
-            warning: false,
-        },
-    );
+    lib.start_report(&script.id);
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let result = script.prepare().and_then(background);
-        let state = app.state::<Scripts>();
-        if let Ok(mut store) = state.library.lock()
-            && let Ok(lib) = store.as_mut()
-            && let Some(report) = lib.reports.get_mut(&script.id)
-        {
-            report.warning = result.is_err();
-            report.result = Some(result.unwrap_or_else(|error| error.to_string()));
-        }
-        let _ = app.emit_to("main", "scripts-changed", ());
+        finish_report(&app, &script.id, script.execute(&app));
     });
+}
+
+fn finish_report(app: &AppHandle, id: &str, (result, warning): (String, bool)) {
+    let state = app.state::<Scripts>();
+    if let Ok(mut store) = state.library.lock()
+        && let Ok(lib) = store.as_mut()
+        && let Some(report) = lib.reports.get_mut(id)
+    {
+        report.warning = warning;
+        report.result = Some(result);
+    }
+    let _ = app.emit_to("main", "scripts-changed", ());
 }
 
 pub(crate) fn terminal_run(window: &WebviewWindow, id: &str) -> Result<Run, String> {
     access(window, |lib| {
-        let entry = lib
-            .entries
-            .iter()
-            .find(|e| e.script.id == id)
-            .ok_or("Script not found.")?;
-        entry.script.prepare().map_err(|e| e.to_string())
+        lib.code_script(id)?.prepare().map_err(|e| e.to_string())
     })
 }
 
@@ -423,7 +498,7 @@ mod tests {
                 String::from_utf8_lossy(&cli.stdout).contains("glance-ok"),
                 "{code}: {cli:?}"
             );
-            let result = background(run).unwrap();
+            let result = background(run, &std::env::temp_dir()).unwrap().0;
             assert!(
                 result.contains("exit code: 0") && result.contains("glance-ok"),
                 "{code}: {result}"
@@ -441,6 +516,8 @@ mod tests {
                 code: "Get-Date".into(),
                 language: Language::Ps1,
                 database: None,
+                directories: vec![],
+                steps: None,
                 schedule: Schedule::Once {
                     at: now.unix_timestamp(),
                 },
@@ -465,21 +542,27 @@ mod tests {
         entry.script.schedule = Schedule::Daily { minute: 2 };
         assert!(!entry.due(now, true));
         assert!(entry.due(now + time::Duration::DAY, false));
+        entry.script.schedule = Schedule::Weekdays { minute: 2 };
+        assert_eq!(now.weekday(), time::Weekday::Friday);
+        assert!(!entry.due(now + time::Duration::DAY, false));
+        assert!(entry.due(now + time::Duration::days(3), false));
         entry.script.schedule = Schedule::Startup;
         assert!(!entry.due(now, false) && entry.due(now, true));
     }
 
     #[test]
     fn runs_hidden_powershell_and_caps_output() {
-        let result = background(
+        let (result, failed) = background(
             Run::prepare(
                 Language::Ps1,
                 "Write-Output 'glance-run'; 'x' * 40000; exit 7",
                 None,
             )
             .unwrap(),
+            &std::env::temp_dir(),
         )
         .unwrap();
+        assert!(failed);
         assert!(
             result.contains("glance-run")
                 && result.contains("exit code: 7")

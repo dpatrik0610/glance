@@ -1,35 +1,30 @@
 .scripts {
   display: grid;
-  grid-template-columns: clamp(155px, 20%, 245px) minmax(0, 1fr);
+  grid-template-columns: clamp(185px, 23%, 265px) minmax(0, 1fr);
   height: 100%;
-  gap: 18px;
-  min-height: 460px;
+  gap: 20px;
+  min-height: 430px;
 }
 .scripts aside {
   overflow: auto;
   border-right: 1px solid var(--border);
-  padding-right: 12px;
+  padding: 3px 14px 3px 3px;
 }
-.scripts aside button {
-  width: 100%;
-  align-items: start;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: 5px;
-  padding: 10px 12px;
-}
-.scripts aside span, .scripts aside small {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.scripts aside button[aria-current=true] { color: var(--accent); background: var(--track); }
-.scripts aside .script-new { flex-direction: row; align-items: center; gap: 7px; color: var(--accent); background: var(--card); }
-.script-work { display: flex; flex-direction: column; min-height: 0; gap: 10px; }
+.scripts aside button { width: 100%; justify-content: flex-start; text-align: left; }
+.script-create { display: grid; gap: 5px; }
+.script-create button, .routine-tools button, .script-folders button { background: var(--card); }
+.script-create button:first-child { color: var(--accent); }
+.script-search { display: flex; align-items: center; gap: 8px; margin: 14px 0; padding: 7px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.script-search input { width: 100%; min-width: 0; background: transparent; border: none; color: var(--text); }
+.scripts aside h2 { display: flex; justify-content: space-between; padding: 9px; font-size: 14px; }
+.scripts aside section button { gap: 10px; padding: 9px; margin-block: 3px; }
+.scripts aside span, .scripts aside small, .script-folders span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scripts aside button[aria-current=true] { color: var(--accent); background: var(--track); box-shadow: inset 3px 0 var(--accent); }
+.script-work { display: flex; flex-direction: column; min-height: 0; overflow: auto; gap: 14px; padding: 3px; }
+.script-work > * { flex-shrink: 0; }
 .script-row, .script-row label, .script-meta { display: flex; align-items: center; gap: 8px; }
 .script-row { flex-wrap: wrap; }
-.script-row input, .script-row select {
+.script-row input, .script-row select, .script-compact {
   font: inherit;
   color: var(--text);
   background: var(--card);
@@ -37,7 +32,7 @@
   border-radius: 8px;
   padding: 5px 8px;
 }
-.script-row option { background: var(--surface); }
+.script-row option, .script-compact option { background: var(--surface); }
 .script-row input[type=number] { width: 82px; }
 .script-row .script-name { flex: 1 1 165px; min-width: 0; color: var(--accent); gap: 2px; }
 .script-name input { width: 100%; background: transparent; font-size: 19px; font-weight: 600; border: 0; }
@@ -60,14 +55,37 @@
 .script-editor .cm-placeholder { color: var(--muted); }
 .script-meta, .scripts small, .script-schedule p { color: var(--muted); font-size: 13px; }
 .script-meta { justify-content: space-between; flex-wrap: wrap; }
-.script-schedule { border-top: 1px solid var(--border); padding-top: 12px; }
+.script-schedule { background: var(--card); padding: 12px 16px; border-radius: 12px; }
 .script-schedule .script-row { column-gap: 16px; }
 .script-schedule p { margin-top: 7px; }
 .script-result { min-height: 56px; max-height: 22%; overflow: auto; }
 .script-result pre { margin: 3px 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-@media (max-width: 980px) {
-  .scripts { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 8px; }
-  .scripts aside { display: flex; border: 0; gap: 5px; }
-  .scripts aside button { width: auto; max-width: 190px; flex: none; white-space: nowrap; padding: 4px 10px; }
-}
 .script-db span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.script-folders button { max-width: 100%; }
+.routine { flex: 1 0 auto; padding: 12px 2px; }
+.routine p { margin-block: 4px 16px; color: var(--muted); }
+.routine-tools button { padding: 9px 13px; border-color: var(--border); }
+.routine-tools svg, .routine li svg { color: var(--accent); }
+.routine ol { padding: 0; margin: 18px 0 0; }
+.routine li { padding: 10px 0; gap: 3px; border-bottom: 1px solid var(--border); }
+.routine li label { flex: 1; min-width: min(100%, 235px); white-space: nowrap; }
+.routine li input, .routine li select { flex: 1; min-width: 0; margin-left: 6px; text-overflow: ellipsis; }
+.routine-startup { width: 100%; padding: 6px 0 0 37px; }
+.routine-startup label { color: var(--muted); }
+.routine-startup textarea {
+  width: 100%; resize: vertical; min-height: 64px; padding: 10px;
+  background: var(--card); color: var(--text); font: 14px/1.5 Consolas, monospace;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.routine li button { padding: 5px 8px; }
+.routine-number { text-align: center; width: 26px; margin-right: 8px; line-height: 26px; border-radius: 50%; background: var(--track); color: var(--accent); }
+.script-compact { display: none; }
+.routine li label svg { margin-left: 4px; }
+@media (max-width: 980px) {
+  .scripts { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  .scripts aside { display: flex; flex-wrap: wrap; gap: 8px; padding: 3px; border: 0; }
+  .scripts aside section, .scripts aside > small, .script-search { display: none; }
+  .script-create { display: flex; }
+  .script-create button { width: auto; white-space: nowrap; }
+  .script-compact { display: block; min-width: 0; flex: 1 1 160px; }
+}

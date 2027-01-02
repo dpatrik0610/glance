@@ -45,6 +45,10 @@ pub(crate) fn developer_open(window: tauri::Window, target: String) -> Result<()
     {
         return Err("Invalid repository or web address.".into());
     }
+    open_target(&target)
+}
+
+pub(crate) fn open_target(target: &str) -> Result<(), String> {
     if target.contains('\0') {
         return Err("Invalid address.".into());
     }

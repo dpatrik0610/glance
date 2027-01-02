@@ -16,6 +16,13 @@ test("CLI restores the selected tab and pane without replaying commands", () => 
   expect(restored.tabs[1]!.panes).toHaveLength(2);
 });
 
+test("routine commands stay out of restored CLI tabs", () => {
+  const tab = session(1, "powerShell", "C:\\work", { powershell: "git status\nbun run dev" });
+  const raw = serializeLayout([tab], tab.id);
+  expect(raw).not.toContain("git status");
+  expect(parseLayout(raw).tabs[0]!.panes[0]!.command).toBeUndefined();
+});
+
 test("each pane resumes in its own local folder after reordering tabs", () => {
   const tab = session(1, "powerShell", "C:\\original");
   tab.panes[0]!.directory = "D:\\my project";
