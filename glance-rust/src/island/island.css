@@ -81,8 +81,9 @@ body:has(.island) { overflow: hidden; }
 .island-play { width: 38px; height: 38px; background: var(--accent); }
 .island .island-play:hover:enabled { background: var(--accent); filter: brightness(1.1); }
 .island .island-play { color: var(--on-accent); }
-.island-panel .color-picker { flex: 1; gap: 12px; }
-.island-panel .color-wheel { width: 96px; }
+.island-panel .color-picker { flex: 1; flex-wrap: nowrap; }
+.island-panel .color-wheel { flex: 0 0 96px; }
+.island-panel .color-wheel-controls { min-width: 0; }
 .island-actions { width: 120px; }
 .island-actions button { background: var(--track); }
 .island-summary svg { width: 16px; }
