@@ -9,7 +9,7 @@ const profiles = { powerShell: "PowerShell", commandPrompt: "Command Prompt" } s
 export interface SessionTab extends PageTab<string>, TabAppearance {
   profile: ShellProfile;
   directory: string;
-  panes: { id: string; command?: string; scriptId?: string }[];
+  panes: { id: string; directory?: string; command?: string; scriptId?: string }[];
   active: number;
   stacked: boolean;
   ratio: number;
@@ -23,11 +23,16 @@ export function session(number: number, profile: ShellProfile, directory: string
   };
 }
 
+export function isLocalFolder(path: unknown): path is string {
+  return typeof path === "string" && /^[a-z]:\\/i.test(path) && !/[\x00-\x1f"<>|?*]/.test(path);
+}
+
 export function serializeLayout(tabs: SessionTab[], selected: string) {
   return JSON.stringify({
     selected: tabs.findIndex(tab => tab.id === selected),
     tabs: tabs.map(({ profile, directory, name, color, panes, active, stacked, ratio }) =>
-      ({ profile, directory, name, color, split: panes.length === 2, active, stacked, ratio })),
+      ({ profile, directory, name, color, split: panes.length === 2, active, stacked, ratio,
+        folders: panes.map(pane => pane.directory) })),
   });
 }
 
@@ -53,6 +58,10 @@ export function parseLayout(raw: string | null) {
           if (Number.isInteger(item.ratio) && item.ratio >= 20 && item.ratio <= 80) tab.ratio = item.ratio;
           remaining--;
         }
+        tab.panes.forEach((pane, index) => {
+          const folder = item.folders?.[index];
+          if (isLocalFolder(folder)) pane.directory = folder;
+        });
         tabs.push(tab);
       }
       if (Number.isInteger(data.selected)) selected = data.selected;

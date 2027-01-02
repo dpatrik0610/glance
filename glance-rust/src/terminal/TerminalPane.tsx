@@ -8,6 +8,7 @@ import { Loader } from "../components/Loader";
 import { Icon } from "../Icon";
 import type { Theme } from "../themes/theme";
 import { attachSmoothCaret } from "./smoothCaret";
+import { isLocalFolder } from "./layout";
 import { attachTerminalScroll } from "./terminalScroll";
 import "@xterm/xterm/css/xterm.css";
 
@@ -41,11 +42,12 @@ async function writeInput(id: number, data: string, cancelled: () => boolean) {
   }
 }
 
-export function TerminalPane({ tab, focused, profile, directory, command, scriptId, theme, findOpen, onCloseFind, ref }: {
+export function TerminalPane({ tab, focused, profile, directory, onDirectory, command, scriptId, theme, findOpen, onCloseFind, ref }: {
   tab: string;
   focused: boolean;
   profile: ShellProfile;
   directory: string;
+  onDirectory: (directory: string) => void;
   command?: string;
   scriptId?: string;
   theme: Theme["colors"];
@@ -60,6 +62,7 @@ export function TerminalPane({ tab, focused, profile, directory, command, script
   const [query, setQuery] = useState("");
   const [found, setFound] = useState(true);
   const [status, setStatus] = useState<Status>("starting");
+  const [startDirectory] = useState(directory);
 
   useImperativeHandle(ref, () => ({
     scrollTo(edge) {
@@ -88,6 +91,16 @@ export function TerminalPane({ tab, focused, profile, directory, command, script
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(element);
+    let lastDirectory = startDirectory;
+    term.parser.registerOscHandler(9, data => {
+      if (!data.startsWith("9;")) return false;
+      const path = data.slice(2);
+      if (isLocalFolder(path) && path !== lastDirectory) {
+        lastDirectory = path;
+        onDirectory(path);
+      }
+      return true;
+    });
     const detachCaret = attachSmoothCaret(term, element);
     const detachScroll = attachTerminalScroll(term, element, setScrolled);
     terminal.current = term;
@@ -156,7 +169,7 @@ export function TerminalPane({ tab, focused, profile, directory, command, script
 
     async function run(cols: number, rows: number) {
       try {
-        const session = await invoke<number>("terminal_open", { profile, cols, rows, scriptId, directory: directory || null });
+        const session = await invoke<number>("terminal_open", { profile, cols, rows, scriptId, directory: startDirectory || null });
         id = session;
         if (disposed) {
           await invoke("terminal_close", { id: session });
@@ -207,7 +220,7 @@ export function TerminalPane({ tab, focused, profile, directory, command, script
       search.current = null;
       if (id !== undefined) void invoke("terminal_close", { id }).catch(() => undefined);
     };
-  }, [directory, profile, command, scriptId]);
+  }, [startDirectory, profile, command, scriptId]);
 
   useEffect(() => {
     if (terminal.current) terminal.current.options.theme = terminalTheme(theme);

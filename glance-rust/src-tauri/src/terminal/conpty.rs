@@ -108,6 +108,17 @@ impl Console {
         command_line.push(flags);
         if let Some(run) = script {
             command_line.push(run.terminal_args()?);
+        } else {
+            // Report the working folder via Windows Terminal's OSC 9;9 at each prompt.
+            command_line.push(match shell {
+                Shell::PowerShell => concat!(
+                    " -NoExit -Command \"$global:GlancePrompt = $function:prompt; ",
+                    "function global:prompt { $text = & $global:GlancePrompt; ",
+                    "if ($PWD.Provider.Name -eq 'FileSystem') { ",
+                    "[Console]::Write([char]27 + ']9;9;' + $PWD.ProviderPath + [char]7) }; $text }\""
+                ),
+                Shell::CommandPrompt => r" /K prompt $E]9;9;$P$E\$P$G",
+            });
         }
         let mut command = wide(&command_line);
         let cwd = directory.map(|path| wide(path.as_os_str()));

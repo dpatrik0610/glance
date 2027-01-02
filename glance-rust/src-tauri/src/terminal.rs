@@ -361,6 +361,27 @@ mod tests {
     }
 
     #[test]
+    fn prompts_report_changed_directories() {
+        let windows = std::env::var("SystemRoot").unwrap();
+        for shell in [Shell::CommandPrompt, Shell::PowerShell] {
+            let session = Session::open(
+                shell,
+                dimensions(100, 30).unwrap(),
+                Some(Path::new(&windows)),
+                None,
+            )
+            .unwrap();
+            lock(&session.input)
+                .write_all(b"cd System32\rexit\r")
+                .unwrap();
+            assert_output(
+                session,
+                &format!("\x1b]9;9;{windows}\\System32").to_ascii_lowercase(),
+            );
+        }
+    }
+
+    #[test]
     fn powershell_runs_script_in_terminal() {
         let run = crate::scripts::Run::prepare(
             crate::scripts::Language::Ps1,

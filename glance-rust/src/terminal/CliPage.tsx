@@ -155,7 +155,7 @@ export default function CliPage({ visible, theme, explorer }: {
             tabs={tabs.map(tab => ({
               ...tab,
               label: tab.name ?? tab.label,
-              title: `${tab.name ?? tab.label} · ${tab.directory || "Home"}`,
+              title: `${tab.name ?? tab.label} · ${tab.panes[tab.active].directory || tab.directory || "Home"}`,
             }))}
             onSelect={setSelected} onClose={closeTab} onEdit={setEditing} onMenu={menu.show}
             onDragTab={(event, id) => dragTab(event, index => moveTab(id, index))} />}
@@ -201,7 +201,10 @@ export default function CliPage({ visible, theme, explorer }: {
                 return <div key={pane.id} className="cli-slot" data-focused={focused} onFocus={activate}
                   onPointerDown={activate} style={{ flexGrow: index ? 100 - tab.ratio : tab.ratio }}>
                   <TerminalPane tab={tab.id} focused={focused && visible} profile={tab.profile}
-                    directory={tab.directory} command={pane.command} scriptId={pane.scriptId} theme={theme} findOpen={findOpen && focused}
+                    directory={pane.directory ?? tab.directory} command={pane.command} scriptId={pane.scriptId} theme={theme} findOpen={findOpen && focused}
+                    onDirectory={directory => setTabs(current => current.map(item => item.id !== tab.id ? item : {
+                      ...item, panes: item.panes.map(p => p.id === pane.id ? { ...p, directory } : p),
+                    }))}
                     onCloseFind={() => setFindOpen(false)} ref={focused ? activeTerminal : undefined} />
                   {tab.panes.length > 1 && <button className="cli-close-pane" title="Close pane (Ctrl+Shift+W)"
                     aria-label="Close pane" onClick={() => closePane(tab, index)}><Icon name="close" /></button>}

@@ -16,6 +16,23 @@ test("CLI restores the selected tab and pane without replaying commands", () => 
   expect(restored.tabs[1]!.panes).toHaveLength(2);
 });
 
+test("each pane resumes in its own local folder after reordering tabs", () => {
+  const tab = session(1, "powerShell", "C:\\original");
+  tab.panes[0]!.directory = "D:\\my project";
+  tab.panes.push({ id: "split", directory: "C:\\src;test" });
+  const raw = serializeLayout([session(2, "commandPrompt", ""), tab], tab.id);
+  expect(parseLayout(raw).tabs[1]!.panes.map(p => p.directory)).toEqual(["D:\\my project", "C:\\src;test"]);
+});
+
+test("older layouts and invalid folder reports keep the original directory", () => {
+  for (const folders of [undefined, [".."], ["\\\\server\\share"], ["C:\\bad\0path"]]) {
+    const tab = { profile: "commandPrompt", directory: "C:\\work", folders };
+    const restored = parseLayout(JSON.stringify({ tabs: [tab] })).tabs[0]!;
+    expect(restored.directory).toBe(tab.directory);
+    expect(restored.panes[0]!.directory).toBeUndefined();
+  }
+});
+
 test("CLI rejects invalid shells and bounds restored layouts by total panes", () => {
   expect(parseLayout("{").tabs).toEqual([]);
   const entry = { profile: "powerShell", directory: "", command: "ignored", split: true, ratio: 101 };
